@@ -27,6 +27,9 @@ Requirements: Linux x86-64 or WSL2, GCC or Clang, GNU Make. NASM is needed only 
 make all
 ./tasm examples/hello_world.asm hello
 ./hello
+./tasm --object examples/hello_world.asm hello.o
+ld -o hello-from-object hello.o
+./hello-from-object
 make test
 make bench
 ```
