@@ -23,14 +23,14 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - C17 library API: `tasm_assemble`, `tasm_result_free`, `tasm_jit_alloc`, `tasm_jit_free`, `tasm_write_elf64`.
 - 16 64-bit general-purpose register names.
 - Register-register `mov`, `add`, `sub`, `xor`, `and`, `or`, `cmp`, and two-operand `imul` encodings.
-- `mov r64, imm64`; `push` / `pop`; `ret`; `syscall`; `nop`.
+- `mov r64, imm64`; immediate `add`, `sub`, `xor`, `and`, `or`, `cmp`, and `imul`; `push` / `pop`; `ret`; `syscall`; `nop`.
 - `jmp`, `call`, `je`, `jne`, `jg`, `jl`, `jge`, `jle` with rel32 fixups.
 - `db` byte/string data and `dq` integer data.
 - Labels, duplicate-label detection, unresolved-label diagnostics, and line numbers.
 - RIP-relative `lea r64, [rel label]`.
 - Precomputed FNV-1a mnemonic constants with a separate mathematical verification test.
 - W^X JIT allocation: map writable, copy bytes, then switch to read/execute; never map pages RWX.
-- Basic Linux ELF64 executable writer and RWX `mmap` JIT allocation helper.
+- Basic Linux ELF64 executable writer.
 
 ## Not implemented yet (v0.2 requirements)
 
@@ -45,7 +45,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 
 ## Security notes
 
-Do not assemble or JIT untrusted source. `tasm_jit_alloc` creates executable writable memory. The generated ELF runs with the invoking user's permissions and can execute arbitrary syscalls. The CLI does not sandbox generated programs.
+Do not assemble or JIT untrusted source. `tasm_jit_alloc` creates executable memory with W^X permissions. The generated ELF runs with the invoking user's permissions and can execute arbitrary syscalls. The CLI does not sandbox generated programs.
 
 ## Project layout
 
