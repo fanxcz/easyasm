@@ -69,6 +69,8 @@ static int line(ctx*c){
    if(h==TASM_HASH_MOV)return rex(c,1,0,0,x>>3)&&emit(c,(uint8_t)(0xb8+(x&7)))&&u64(c,(uint64_t)v);
    if(h==TASM_HASH_IMUL){
     if(v<INT32_MIN||v>INT32_MAX)return err(c,"imul immediate out of signed 32-bit range");
+    if (v >= INT8_MIN && v <= INT8_MAX)
+     return rex(c,1,x>>3,0,x>>3)&&emit(c,0x6b)&&mr(c,3,x,x)&&emit(c,(uint8_t)v);
     return rex(c,1,x>>3,0,x>>3)&&emit(c,0x69)&&mr(c,3,x,x)&&u32(c,(uint32_t)v);
    }
    if(h==TASM_HASH_ADD)extension=0;
