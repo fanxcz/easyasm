@@ -474,7 +474,7 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     enum { S_NULL=0,S_TEXT=1,S_RELA_TEXT=2,S_SYMTAB=3,S_STRTAB=4,S_SHSTRTAB=5,S_COUNT=6 };
     static const char section_names[]="\0.text\0.rela.text\0.symtab\0.strtab\0.shstrtab\0";
     Elf64_Ehdr eh;Elf64_Shdr sh[S_COUNT];
-    Elf64_Sym symbols[2+TASM_NLABEL+TASM_NFIX];
+    Elf64_Sym symbols[3+TASM_NLABEL+TASM_NFIX];
     Elf64_Rela relas[TASM_NFIX];
     char strtab[1+64*(TASM_NLABEL+TASM_NFIX+1)];
     size_t external_index[TASM_NFIX];
