@@ -78,6 +78,9 @@ unsigned tasm_api_version(void) { return TASM_API_VERSION; }
 #define TASM_HASH_JLE 0xBCD1BD52u
 #define TASM_HASH_DB 0x571CC6C3u
 #define TASM_HASH_DQ 0x481CAF26u
+#define TASM_HASH_DIV 0xE562AB48u
+#define TASM_HASH_MOVB 0x174AFE81u
+#define TASM_HASH_MOVZX 0xA3D337D3u
 typedef struct{char n[64];size_t p;} lab;
 typedef struct{char n[64];size_t p;unsigned line;} fix;
 typedef struct{const char*p;unsigned line;tasm_result*r;lab l[TASM_NLABEL];fix f[TASM_NFIX];char globals[TASM_NLABEL][64];char externs[TASM_NFIX][64];size_t nl,nf,ng,nx;} ctx;
@@ -90,6 +93,7 @@ static void ws(ctx*c){while(*c->p==' '||*c->p=='\t'||*c->p=='\r')c->p++;}
 static int ident(ctx*c,char*s,size_t z){size_t n=0;ws(c);while((*c->p>='a'&&*c->p<='z')||(*c->p>='A'&&*c->p<='Z')||(*c->p>='0'&&*c->p<='9')||*c->p=='_'||*c->p=='.'){if(n+1>=z)return err(c,"identifier too long");s[n++]=*c->p++;}s[n]=0;return n?1:err(c,"expected identifier");}
 static int number(ctx*c,int64_t*v){char*e;long long x;ws(c);errno=0;x=strtoll(c->p,&e,0);if(e==c->p||errno==ERANGE)return err(c,"expected integer");c->p=e;*v=x;return 1;}
 static int comma(ctx*c){ws(c);if(*c->p!=',')return err(c,"expected comma");c->p++;return 1;}
+static int reg8id(const char*s){static const char*n[]={"al","cl","dl","bl","spl","bpl","sil","dil","r8b","r9b","r10b","r11b","r12b","r13b","r14b","r15b"};int i;for(i=0;i<16;i++)if(!strcmp(s,n[i]))return i;return -1;}
 static int regid(const char*s){static const char*n[]={"rax","rcx","rdx","rbx","rsp","rbp","rsi","rdi","r8","r9","r10","r11","r12","r13","r14","r15"};int i;for(i=0;i<16;i++)if(!strcmp(s,n[i]))return i;return -1;}
 static int rex(ctx*c,int w,int r,int x,int b){uint8_t z=(uint8_t)(0x40|(w?8:0)|(r?4:0)|(x?2:0)|(b?1:0));return z==0x40?1:emit(c,z);}
 static int mr(ctx*c,int m,int r,int b){return emit(c,(uint8_t)((m<<6)|((r&7)<<3)|(b&7)));}
@@ -177,7 +181,7 @@ static int parse_mem(ctx *c,tasm_mem *m) {
  return 1;
 }
 
-static int emit_memory(ctx *c,int opcode,int reg_field,const tasm_mem *m) {
+static int emit_memory(ctx *c,int opcode,int reg_field,const tasm_mem *m,int wide) {
  int mod,rm,need_sib,base_low,scale_bits=0;
  int rex_x=m->has_index?(m->index>>3):0;
  int rex_b=m->has_base?(m->base>>3):0;
@@ -195,7 +199,7 @@ static int emit_memory(ctx *c,int opcode,int reg_field,const tasm_mem *m) {
   rm=need_sib?4:base_low;
   if(mod==0&&base_low==5) mod=1;
  }
- if(!rex(c,1,reg_field>>3,rex_x,rex_b)||
+ if(!rex(c,wide,reg_field>>3,rex_x,rex_b)||
     !emit(c,(uint8_t)opcode)||!mr(c,mod,reg_field,rm)) return 0;
  if(need_sib) {
   int base=m->has_base?(m->base&7):5;
@@ -216,7 +220,53 @@ static int line(ctx*c){
  h=fnv(a,strlen(a));
  if(!strcmp(a,".global")||!strcmp(a,".globl")){if(!ident(c,b,sizeof b))return 0;return add_decl(c,c->globals,&c->ng,TASM_NLABEL,b,"global symbol table full");}
  if(!strcmp(a,".extern")){if(!ident(c,b,sizeof b))return 0;return add_decl(c,c->externs,&c->nx,TASM_NFIX,b,"external symbol table full");}
- if(h==TASM_HASH_LEA){tasm_mem mem;if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c)||!parse_mem(c,&mem))return 0;return emit_memory(c,0x8d,x,&mem);}
+ if(h==TASM_HASH_LEA){tasm_mem mem;if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c)||!parse_mem(c,&mem))return 0;return emit_memory(c,0x8d,x,&mem,1);}
+ if(h==TASM_HASH_MOVB){
+  tasm_mem mem;
+  if(!ident(c,b,sizeof b)||strcmp(b,"byte"))return err(c,"expected byte memory width");
+  if(!parse_mem(c,&mem)||!comma(c)||!ident(c,b,sizeof b))return 0;
+  y=reg8id(b);
+  if(y<0||y>=4||y>=8)return err(c,"movb currently accepts al, cl, dl, or bl");
+  return emit_memory(c,0x88,y,&mem,0);
+ }
+ if(h==TASM_HASH_MOVZX){
+  tasm_mem mem;
+  if(!ident(c,b,sizeof b))return 0;
+  x=regid(b);if(x<0)return err(c,"expected destination GPR");
+  if(!comma(c)||!ident(c,b,sizeof b)||strcmp(b,"byte")||!parse_mem(c,&mem))return 0;
+  /* MOVZX r64, r/m8: REX.W 0F B6 /r, followed by the normal memory address. */
+  {
+   int mod,rm,need_sib,base_low,scale_bits=0;
+   int rex_x=mem.has_index?(mem.index>>3):0;
+   int rex_b=mem.has_base?(mem.base>>3):0;
+   int64_t d=mem.displacement;
+   if(mem.rip_relative)return err(c,"movzx RIP-relative memory form is not supported");
+   if(!mem.has_base){mod=0;rm=4;need_sib=1;}
+   else{
+    base_low=mem.base&7;need_sib=mem.has_index||base_low==4;
+    if(d==0&&base_low!=5)mod=0;
+    else if(d>=INT8_MIN&&d<=INT8_MAX)mod=1;
+    else mod=2;
+    rm=need_sib?4:base_low;
+    if(mod==0&&base_low==5)mod=1;
+   }
+   if(!rex(c,1,x>>3,rex_x,rex_b)||!emit(c,0x0f)||!emit(c,0xb6)||!mr(c,mod,x,rm))return 0;
+   if(need_sib){
+    int base=mem.has_base?(mem.base&7):5;
+    int index=mem.has_index?(mem.index&7):4;
+    if(mem.scale==2)scale_bits=1;else if(mem.scale==4)scale_bits=2;else if(mem.scale==8)scale_bits=3;
+    if(!emit(c,(uint8_t)((scale_bits<<6)|(index<<3)|base)))return 0;
+   }
+   if(!mem.has_base||mod==2)return u32(c,(uint32_t)d);
+   if(mod==1)return emit(c,(uint8_t)d);
+   return 1;
+  }
+ }
+ if(h==TASM_HASH_DIV){
+  if(!ident(c,b,sizeof b))return 0;
+  x=regid(b);if(x<0)return err(c,"expected 64-bit divisor register");
+  return rex(c,1,0,0,x>>3)&&emit(c,0xf7)&&mr(c,3,6,x);
+ }
  if(h==TASM_HASH_RET) return emit(c,0xc3);
  if(h==TASM_HASH_SYSCALL) return emit(c,0x0f)&&emit(c,5);
  if(h==TASM_HASH_NOP) return emit(c,0x90);
@@ -226,7 +276,7 @@ static int line(ctx*c){
   if(*c->p=='[') {
    if(!parse_mem(c,&mem)||!comma(c)||!ident(c,b,sizeof b)) return 0;
    y=regid(b); if(y<0) return err(c,"expected source GPR");
-   return emit_memory(c,0x89,y,&mem);
+   return emit_memory(c,0x89,y,&mem,1);
   }
   if(!ident(c,b,sizeof b)) return 0;
   x=regid(b); if(x<0) return err(c,"expected destination GPR");
@@ -234,7 +284,7 @@ static int line(ctx*c){
   ws(c);
   if(*c->p=='[') {
    if(!parse_mem(c,&mem)) return 0;
-   return emit_memory(c,0x8b,x,&mem);
+   return emit_memory(c,0x8b,x,&mem,1);
   }
   if((*c->p>='0'&&*c->p<='9')||*c->p=='-') {
    if(!number(c,&v)) return 0;
