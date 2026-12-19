@@ -1,0 +1,70 @@
+name: Create EasyASM first release tag
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create from the current main revision"
+        required: true
+        default: "v0.1.0"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: easyasm-first-release-tag
+  cancel-in-progress: false
+
+jobs:
+  verify-and-tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Verify the first release tag is still available
+        env:
+          TAG: \${{ inputs.tag || 'v0.1.0' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v0\.1\.0$ ]]; then
+            echo "This workflow only creates the first v0.1.0 release tag." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists; no tag will be moved."
+            exit 0
+          fi
+
+      - name: Build and run the complete test suite
+        run: make clean all test
+
+      - name: Verify executable output
+        run: |
+          set -euo pipefail
+          ./tasm examples/hello_world.asm /tmp/easyasm-release-smoke
+          test -x /tmp/easyasm-release-smoke
+          output="$(/tmp/easyasm-release-smoke)"
+          test "$output" = "Hello from tinyasm!"
+
+      - name: Create immutable release tag on exact main head
+        env:
+          TAG: \${{ inputs.tag || 'v0.1.0' }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG was created by another run; leaving it unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "EasyASM $TAG"
+          git push origin "refs/tags/$TAG"
