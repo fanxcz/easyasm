@@ -481,13 +481,13 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     size_t nlocal=0,nsym=0,nrela=0,str_used=1;
     size_t text_off=sizeof eh,rela_off,sym_off,str_off,shstr_off,shoff,cursor;
     size_t i,j;int fd,ok=0;
-    if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||!result->object||result->object->symbol_count>TASM_NLABEL||result->object->relocation_count>TASM_NFIX)return 0;
+    if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||!result->object||result->object->symbol_count>TASM_NLABEL||result->object->relocation_count>TASM_NFIX||(result->object->symbol_count&&!result->object->symbols)||(result->object->relocation_count&&!result->object->relocations))return 0;
     memset(symbols,0,sizeof symbols);memset(relas,0,sizeof relas);strtab[0]=0;
     /* ELF symbol zero and the mandatory local .text section symbol. */
     nsym=2;
     symbols[1].st_info=ELF64_ST_INFO(STB_LOCAL,STT_SECTION);
     symbols[1].st_shndx=S_TEXT;
-    for(i=0;i<result->object->symbol_count;i++)if(!result->object->symbols[i].global)nlocal++;
+    for(i=0;i<result->object->symbol_count;i++){const tasm_object_symbol *sym=&result->object->symbols[i];if(!memchr(sym->name,'\0',sizeof sym->name)||sym->offset>result->size)return 0;if(!sym->global)nlocal++;}
     for(i=0;i<result->object->symbol_count;i++) {
         const tasm_object_symbol *sym=&result->object->symbols[i];
         if(!memchr(sym->name,'\0',sizeof sym->name)||sym->offset>result->size)return 0;
