@@ -23,7 +23,8 @@ This roadmap separates working behavior from planned work. A milestone is comple
 - [x] RBP/R13 zero-displacement special cases.
 - [x] MOV register/memory load and store forms.
 - [x] LEA for supported effective addresses.
-- [ ] NASM byte matrix for all legal edge cases and negative tests for invalid operands (added; CI parity still pending).
+- [x] Focused byte-equivalence tests for `div r10`, `movb [rsi], dl`, and `movzx rax, byte [rsi + rdx]`.
+- [ ] NASM byte matrix for all legal edge cases and negative tests for invalid operands (broader CI parity still pending).
 
 ## 0.3 — Parser, object model, and ELF validation
 
