@@ -45,7 +45,7 @@ Signature: int tasm_assemble(const char *source, tasm_result *result)
 
 Signature: void tasm_result_free(tasm_result *result)
 
-Releases the owned output buffer and clears the result structure. Call it once for every successful assembly result after the bytes are no longer needed.
+Releases the owned output buffer and any object-mode symbol/relocation metadata, then clears the result structure. Call it once for every successful assembly result after the bytes and metadata are no longer needed.
 
 ### tasm_jit_alloc
 
@@ -133,4 +133,4 @@ If TASM_IMPLEMENTATION is already defined in the source file, omit the command-l
 - Do not share one tasm_result object between concurrent calls.
 - A successful result owns its data until tasm_result_free.
 - JIT memory lifetime is separate from the result-buffer lifetime; free the JIT mapping and result buffer independently.
-- The current API does not expose a reusable assembler context or incremental compilation state.
+- The current API does not expose a reusable assembler context or incremental compilation state. Object-mode results own their symbol and relocation metadata until `tasm_result_free` is called.
