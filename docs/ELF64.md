@@ -20,7 +20,7 @@ A production writer should validate all of the following before writing:
 - all size and offset arithmetic against overflow;
 - complete writes, interrupted writes, and close errors.
 
-The current minimal writer is not yet a full validator or linker. Treat the checklist as the required hardening target, not as a claim that every check is implemented.
+Implemented in the current writer: bounded output-size checks, EINTR-safe complete writes for headers/padding/code, executable permissions, and close-error reporting. `tests/elf_validation.sh` independently inspects the generated ELF with `readelf`, verifies its single RX `PT_LOAD`, fixed entry point and mode, then executes it.\n\nStill not implemented: relocatable `ET_REL` output, multiple sections/segments, section headers, symbol tables, general-purpose validation of arbitrary ELF inputs, or relocation records. Treat the remaining checklist as future hardening work.
 
 ## JIT memory permissions
 
