@@ -16,14 +16,14 @@ This roadmap separates working behavior from planned work. A milestone is comple
 
 ## 0.2 — Memory operands and encoder correctness
 
-- [ ] Typed memory operand representation.
-- [ ] Full ModR/M and SIB emission for the supported instruction families.
-- [ ] Base-only, base+disp, base+index*scale+disp, index-only, and no-base disp32 forms.
-- [ ] REX.R/REX.X/REX.B edge cases, including R12 index and RSP rejection.
-- [ ] RBP/R13 zero-displacement special cases.
-- [ ] MOV register/memory load and store forms.
-- [ ] LEA for supported effective addresses.
-- [ ] NASM byte matrix for all legal edge cases and negative tests for invalid operands.
+- [x] Typed memory operand representation (internal encoder structure).
+- [x] ModR/M and SIB emission for MOV memory forms and LEA.
+- [x] Base-only, base+disp, base+index*scale+disp, index-only, and no-base disp32 forms.
+- [x] REX.R/REX.X/REX.B edge cases, including R12 index and RSP rejection.
+- [x] RBP/R13 zero-displacement special cases.
+- [x] MOV register/memory load and store forms.
+- [x] LEA for supported effective addresses.
+- [ ] NASM byte matrix for all legal edge cases and negative tests for invalid operands (added; CI parity still pending).
 
 ## 0.3 — Parser, object model, and ELF validation
 
