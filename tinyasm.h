@@ -330,7 +330,7 @@ int tasm_write_elf64(const char *path,const tasm_result *result) {
     int fd;
     int ok=0;
 
-    if(!path||!result||!result->data||result->size>TASM_MAX||
+    if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||
        sizeof header+sizeof segment>header_region||
        result->size>SIZE_MAX-header_region)
         return 0;
