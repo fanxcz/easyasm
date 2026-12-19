@@ -31,7 +31,7 @@ The first stable target is x86-64 long mode. The general-purpose 64-bit register
 
 ## Memory operands
 
-The intended addressing grammar is `[base]`, `[base + displacement]`, `[base + index * scale]`, `[base + index * scale + displacement]`, and `[rel symbol]`. Scale is restricted by x86-64 to 1, 2, 4, or 8. RSP cannot be used as an index. R12 is valid as an index with the REX.X bit. RIP-relative addressing uses a signed rel32 displacement.
+The implemented 64-bit memory grammar is `[base]`, `[base + displacement]`, `[base + index]`, `[base + index * scale]`, `[base + index * scale + displacement]`, index-only `[index * scale + displacement]`, absolute `[disp32]`, and `[rel symbol]`. Scale is restricted by x86-64 to 1, 2, 4, or 8. RSP cannot be used as an index. R12 is valid as an index with the REX.X bit. RIP-relative addressing uses a signed rel32 displacement. Memory forms are currently supported by MOV loads/stores and LEA; other instruction families do not yet accept memory operands.
 
 ## Instruction coverage policy
 
