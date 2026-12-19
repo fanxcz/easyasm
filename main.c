@@ -69,4 +69,41 @@ static int bench(void) {
     puts("Measures parser + encoder throughput, not generated-code execution speed.");
     return 0;
 }
-int main(int ac,char**av){char*s;tasm_result r;int ok;if(ac==2&&!strcmp(av[1],"--bench"))return bench();if(ac!=3){fprintf(stderr,"usage: tasm <input.asm> <output_elf> | --bench\n");return 2;}s=readsrc(av[1]);if(!s){perror(av[1]);return 1;}ok=tasm_assemble(s,&r);free(s);if(!ok){fprintf(stderr,"%u: %s\n",r.error_line,r.error);return 1;}ok=tasm_write_elf64(av[2],&r);if(!ok)perror(av[2]);tasm_result_free(&r);return ok?0:1;}
+int main(int argc,char **argv) {
+    char *source;
+    const char *input_path;
+    const char *output_path;
+    int object_output=0;
+    int ok;
+    tasm_result result;
+
+    if(argc==2&&!strcmp(argv[1],"--bench")) return bench();
+    if(argc==4&&!strcmp(argv[1],"--object")) {
+        object_output=1;
+        input_path=argv[2];
+        output_path=argv[3];
+    } else if(argc==3) {
+        input_path=argv[1];
+        output_path=argv[2];
+    } else {
+        fprintf(stderr,
+            "usage: tasm [--object] <input.asm> <output-file> | --bench\n");
+        return 2;
+    }
+
+    source=readsrc(input_path);
+    if(!source) { perror(input_path); return 1; }
+    ok=tasm_assemble(source,&result);
+    free(source);
+    if(!ok) {
+        fprintf(stderr,"%u: %s\n",result.error_line,result.error);
+        return 1;
+    }
+
+    ok=object_output
+        ? tasm_write_elf64_object(output_path,&result)
+        : tasm_write_elf64(output_path,&result);
+    if(!ok) perror(output_path);
+    tasm_result_free(&result);
+    return ok?0:1;
+}
