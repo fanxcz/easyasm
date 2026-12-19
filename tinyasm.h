@@ -45,6 +45,7 @@ static int line(ctx*c){
  char a[64],b[64];int x,y;int64_t v;uint32_t h;ws(c);if(!*c->p||*c->p=='\n'||*c->p==';'||*c->p=='#')return 1;
  {const char*q=c->p;if(!ident(c,a,sizeof a))return 0;ws(c);if(*c->p==':'){c->p++;return label(c,a);}c->p=q;}
  if(!ident(c,a,sizeof a))return 0;h=fnv(a,strlen(a));
+ if(h==fnv("lea",3)){if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c))return 0;ws(c);if(*c->p!=91)return err(c,"expected [rel label]");c->p++;if(!ident(c,b,sizeof b)||strcmp(b,"rel"))return err(c,"expected rel keyword");if(!ident(c,b,sizeof b))return 0;ws(c);if(*c->p!=93)return err(c,"expected closing bracket");c->p++;return rex(c,1,x>>3,0,0)&&emit(c,0x8d)&&mr(c,0,x,5)&&ref(c,b);}
  if(h==fnv("ret",3))return emit(c,0xc3);if(h==fnv("syscall",7))return emit(c,0x0f)&&emit(c,5);if(h==fnv("nop",3))return emit(c,0x90);
  if(h==fnv("mov",3)||h==fnv("add",3)||h==fnv("sub",3)||h==fnv("xor",3)||h==fnv("and",3)||h==fnv("or",2)||h==fnv("cmp",3)||h==fnv("imul",4)){
   if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected GPR");if(!comma(c))return 0;ws(c);
