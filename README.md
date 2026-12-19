@@ -7,6 +7,7 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 ## Documentation and examples
 
 - [Examples catalog](examples/README.md)
+- [Installation and build guide](docs/INSTALL.md)
 - [Language reference](docs/LANGUAGE.md)
 - [Parser and diagnostics](docs/PARSER.md)
 - [x86-64 encoding notes](docs/ENCODING.md)
