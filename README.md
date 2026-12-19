@@ -39,17 +39,19 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - `jmp`, `call`, `je`, `jne`, `jg`, `jl`, `jge`, `jle` with rel32 fixups.
 - `db` byte/string data and `dq` integer data.
 - Labels, duplicate-label detection, unresolved-label diagnostics, and line numbers.
-- RIP-relative `lea r64, [rel label]`.
+- `mov` register/memory loads and stores for supported 64-bit addressing forms.
+- `lea` with base/index/scale/displacement and RIP-relative labels.
+- ModR/M + SIB encoding, disp8/disp32, extended REX.X/REX.B registers.
 - Precomputed FNV-1a mnemonic constants with a separate mathematical verification test.
 - W^X JIT allocation: map writable, copy bytes, then switch to read/execute; never map pages RWX.
 - Basic Linux ELF64 executable writer.
 
-## Not implemented yet (v0.2 requirements)
+## Remaining work (v0.2 and later)
 
-- General memory operands: base/index/scale/displacement with full ModR/M + SIB encoding, disp8/disp32, and REX.X index handling.
+- A typed AST and multi-pass parser; the current parser remains compact and line-oriented.
 - `.rodata`/section model and data relocation support beyond inline labels.
 - A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
-- Full parser validation for all malformed operand forms, robust numeric grammar, and a comprehensive NASM-compatible test matrix.
+- Full parser validation for every malformed operand form and a comprehensive NASM-compatible test matrix.
 - Full ELF64 validation and a richer object/section model; current output is a minimal Linux executable writer.
 
 ## Security notes
