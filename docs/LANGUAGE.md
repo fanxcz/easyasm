@@ -4,7 +4,7 @@ EasyASM is a deliberately small x86-64 assembly language. It is not intended to 
 
 ## Source format
 
-A source file is UTF-8 text. Newlines separate statements. `;` and `#` start comments. Identifiers are case-sensitive in labels and case-insensitive for instruction mnemonics.
+A source file is UTF-8 text. Newlines separate statements. `;` and `#` start comments. Identifiers are case-sensitive in labels. Mnemonics and register names are currently lowercase; uppercase spellings are not guaranteed to work.
 
 The current implementation accepts the instruction-oriented syntax shown in the README and examples. The block syntax below is the proposed high-level surface for the next language version; do not assume every form is implemented by the current parser yet.
 
