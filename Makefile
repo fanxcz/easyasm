@@ -38,6 +38,7 @@ test: tasm libtinyasm.a libtinyasm.so
 	./invalid-operands-test
 	sh tests/examples_smoke.sh
 	sh tests/verify.sh
+	sh tests/elf_validation.sh
 
 bench: tasm
 	./tasm --bench
