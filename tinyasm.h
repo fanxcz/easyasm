@@ -55,13 +55,149 @@ static int rex(ctx*c,int w,int r,int x,int b){uint8_t z=(uint8_t)(0x40|(w?8:0)|(
 static int mr(ctx*c,int m,int r,int b){return emit(c,(uint8_t)((m<<6)|((r&7)<<3)|(b&7)));}
 static int label(ctx*c,const char*s){size_t i;if(strlen(s)>=64||c->nl==TASM_NLABEL)return err(c,"label table full");for(i=0;i<c->nl;i++)if(!strcmp(c->l[i].n,s))return err(c,"duplicate label");strcpy(c->l[c->nl].n,s);c->l[c->nl++].p=c->r->size;return 1;}
 static int ref(ctx*c,const char*s){if(strlen(s)>=64||c->nf==TASM_NFIX)return err(c,"fixup table full");strcpy(c->f[c->nf].n,s);c->f[c->nf].p=c->r->size;c->f[c->nf++].line=c->line;return u32(c,0);}
+typedef struct {
+ int base,index,scale;
+ int has_base,has_index,rip_relative;
+ int64_t displacement;
+ char symbol[64];
+} tasm_mem;
+
+static int parse_mem(ctx *c,tasm_mem *m) {
+ char token[64];
+ int sign=1,reg,saw_term=0;
+ memset(m,0,sizeof *m);
+ m->base=m->index=-1;
+ m->scale=1;
+ ws(c);
+ if(*c->p!='[') return err(c,"expected '[' memory operand");
+ c->p++;
+ for(;;) {
+  int64_t value;
+  ws(c);
+  if(*c->p==']') { c->p++; break; }
+  if(*c->p=='+') { sign=1; c->p++; ws(c); }
+  else if(*c->p=='-') { sign=-1; c->p++; ws(c); }
+  if(((*c->p>='a'&&*c->p<='z')||(*c->p>='A'&&*c->p<='Z')||*c->p=='_')) {
+   if(!ident(c,token,sizeof token)) return 0;
+   if(!strcmp(token,"rel")) {
+    if(saw_term||sign<0||m->has_base||m->has_index||m->displacement)
+     return err(c,"RIP-relative label must be the only memory term");
+    if(!ident(c,m->symbol,sizeof m->symbol)) return 0;
+    m->rip_relative=1;
+    ws(c);
+    if(*c->p!=']') return err(c,"expected ']' after RIP-relative label");
+    c->p++;
+    return 1;
+   }
+   reg=regid(token);
+   if(reg<0) return err(c,"unknown register in memory operand");
+   ws(c);
+   if(*c->p=='*') {
+    int64_t scale;
+    if(sign<0) return err(c,"negative index register is invalid");
+    c->p++;
+    if(!number(c,&scale)) return 0;
+    if(scale!=1&&scale!=2&&scale!=4&&scale!=8)
+     return err(c,"SIB scale must be 1, 2, 4, or 8");
+    if(m->has_index) return err(c,"multiple index registers");
+    m->index=reg; m->has_index=1; m->scale=(int)scale;
+   } else if(!m->has_base&&!m->has_index) {
+    if(sign<0) return err(c,"negative base register is invalid");
+    m->base=reg; m->has_base=1;
+   } else if(m->has_base&&!m->has_index) {
+    if(sign<0) return err(c,"negative index register is invalid");
+    m->index=reg; m->has_index=1;
+   } else return err(c,"too many registers in memory operand");
+  } else {
+   if(!number(c,&value)) return 0;
+   if(sign<0) {
+    if(value==INT64_MIN) return err(c,"memory displacement overflow");
+    value=-value;
+   }
+   if((value>0&&m->displacement>INT64_MAX-value)||
+      (value<0&&m->displacement<INT64_MIN-value))
+    return err(c,"memory displacement overflow");
+   m->displacement+=value;
+  }
+  sign=1;
+  saw_term=1;
+  ws(c);
+  if(*c->p==']') { c->p++; break; }
+  if(*c->p!='+'&&*c->p!='-')
+   return err(c,"expected '+', '-', or ']' in memory operand");
+ }
+ if(!saw_term) return err(c,"empty memory operand");
+ if(m->rip_relative) return 1;
+ if(m->has_index&&(m->index&7)==4&&(m->index>>3)==0)
+  return err(c,"rsp cannot be used as an index (r12 is valid)");
+ if(m->displacement<INT32_MIN||m->displacement>INT32_MAX)
+  return err(c,"memory displacement is outside signed 32-bit range");
+ return 1;
+}
+
+static int emit_memory(ctx *c,int opcode,int reg_field,const tasm_mem *m) {
+ int mod,rm,need_sib,base_low,scale_bits=0;
+ int rex_x=m->has_index?(m->index>>3):0;
+ int rex_b=m->has_base?(m->base>>3):0;
+ int64_t d=m->displacement;
+ if(m->rip_relative)
+  return rex(c,1,reg_field>>3,0,0)&&emit(c,(uint8_t)opcode)&&
+         mr(c,0,reg_field,5)&&ref(c,m->symbol);
+ if(!m->has_base) { mod=0; rm=4; need_sib=1; }
+ else {
+  base_low=m->base&7;
+  need_sib=m->has_index||base_low==4;
+  if(d==0&&base_low!=5) mod=0;
+  else if(d>=INT8_MIN&&d<=INT8_MAX) mod=1;
+  else mod=2;
+  rm=need_sib?4:base_low;
+  if(mod==0&&base_low==5) mod=1;
+ }
+ if(!rex(c,1,reg_field>>3,rex_x,rex_b)||
+    !emit(c,(uint8_t)opcode)||!mr(c,mod,reg_field,rm)) return 0;
+ if(need_sib) {
+  int base=m->has_base?(m->base&7):5;
+  int index=m->has_index?(m->index&7):4;
+  if(m->scale==2) scale_bits=1;
+  else if(m->scale==4) scale_bits=2;
+  else if(m->scale==8) scale_bits=3;
+  if(!emit(c,(uint8_t)((scale_bits<<6)|(index<<3)|base))) return 0;
+ }
+ if(!m->has_base||mod==2) return u32(c,(uint32_t)d);
+ if(mod==1) return emit(c,(uint8_t)d);
+ return 1;
+}
 static int line(ctx*c){
  char a[64],b[64];int x,y;int64_t v;uint32_t h;ws(c);if(!*c->p||*c->p=='\n'||*c->p==';'||*c->p=='#')return 1;
  {const char*q=c->p;if(!ident(c,a,sizeof a))return 0;ws(c);if(*c->p==':'){c->p++;return label(c,a);}c->p=q;}
  if(!ident(c,a,sizeof a))return 0;h=fnv(a,strlen(a));
- if(h==TASM_HASH_LEA){if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c))return 0;ws(c);if(*c->p!=91)return err(c,"expected [rel label]");c->p++;if(!ident(c,b,sizeof b)||strcmp(b,"rel"))return err(c,"expected rel keyword");if(!ident(c,b,sizeof b))return 0;ws(c);if(*c->p!=93)return err(c,"expected closing bracket");c->p++;return rex(c,1,x>>3,0,0)&&emit(c,0x8d)&&mr(c,0,x,5)&&ref(c,b);}
+ if(h==TASM_HASH_LEA){tasm_mem mem;if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c)||!parse_mem(c,&mem))return 0;return emit_memory(c,0x8d,x,&mem);}
  if(h==TASM_HASH_RET)return emit(c,0xc3);if(h==TASM_HASH_SYSCALL)return emit(c,0x0f)&&emit(c,5);if(h==TASM_HASH_NOP)return emit(c,0x90);
- if(h==TASM_HASH_MOV||h==TASM_HASH_ADD||h==TASM_HASH_SUB||h==TASM_HASH_XOR||h==TASM_HASH_AND||h==TASM_HASH_OR||h==TASM_HASH_CMP||h==TASM_HASH_IMUL){
+ if(h==TASM_HASH_MOV){
+  tasm_mem mem;
+  ws(c);
+  if(*c->p=='[') {
+   if(!parse_mem(c,&mem)||!comma(c)||!ident(c,b,sizeof b)) return 0;
+   y=regid(b); if(y<0) return err(c,"expected source GPR");
+   return emit_memory(c,0x89,y,&mem);
+  }
+  if(!ident(c,b,sizeof b)) return 0;
+  x=regid(b); if(x<0) return err(c,"expected destination GPR");
+  if(!comma(c)) return 0;
+  ws(c);
+  if(*c->p=='[') {
+   if(!parse_mem(c,&mem)) return 0;
+   return emit_memory(c,0x8b,x,&mem);
+  }
+  if((*c->p>='0'&&*c->p<='9')||*c->p=='-') {
+   if(!number(c,&v)) return 0;
+   return rex(c,1,0,0,x>>3)&&emit(c,(uint8_t)(0xb8+(x&7)))&&u64(c,(uint64_t)v);
+  }
+  if(!ident(c,b,sizeof b)) return 0;
+  y=regid(b); if(y<0) return err(c,"expected source GPR");
+  return rex(c,1,y>>3,0,x>>3)&&emit(c,0x89)&&mr(c,3,y,x);
+ }
+ if(h==TASM_HASH_ADD||h==TASM_HASH_SUB||h==TASM_HASH_XOR||h==TASM_HASH_AND||h==TASM_HASH_OR||h==TASM_HASH_CMP||h==TASM_HASH_IMUL){
   if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected GPR");if(!comma(c))return 0;ws(c);
   if((*c->p>='0'&&*c->p<='9')||*c->p=='-'){
    int extension=-1;
