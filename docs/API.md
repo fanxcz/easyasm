@@ -65,7 +65,15 @@ Unmaps the page-rounded range for a pointer returned by tasm_jit_alloc. Pass the
 
 Signature: int tasm_write_elf64(const char *path, const tasm_result *result)
 
-Writes a minimal Linux x86-64 `ET_EXEC` image with one RX load segment. This is not a general-purpose linker.\n\n### tasm_write_elf64_object\n\nSignature: `int tasm_write_elf64_object(const char *path, const tasm_result *result)`\n\nWrites an ELF64 `ET_REL` object with a `.text` section, `.strtab`, `.symtab`, `.shstrtab`, and one global function symbol named `_start`. The current assembler resolves local branch fixups before the writer is called. The object format does not yet include relocation sections, external/undefined symbols, source-level sections, or per-label symbol export. Link the object with a system linker, for example `ld -o program program.o`.\n\nThe writer returns non-zero on success and zero on invalid input or I/O failure. It does not execute or link the generated object.
+Writes a minimal Linux x86-64 `ET_EXEC` image with one RX load segment. This is not a general-purpose linker.
+
+### tasm_write_elf64_object
+
+Signature: `int tasm_write_elf64_object(const char *path, const tasm_result *result)`
+
+Writes an ELF64 `ET_REL` object with a `.text` section, `.strtab`, `.symtab`, `.shstrtab`, and one global function symbol named `_start`. The current assembler resolves local branch fixups before the writer is called. The object format does not yet include relocation sections, external/undefined symbols, source-level sections, or per-label symbol export. Link the object with a system linker, for example `ld -o program program.o`.
+
+The writer returns non-zero on success and zero on invalid input or I/O failure. It does not execute or link the generated object.
 
 ## Library build
 
@@ -92,15 +100,19 @@ cc -std=c17 -O2 -I. api_demo.c -L. -ltinyasm -Wl,-rpath,'$ORIGIN' -o api_demo
 #include <stdio.h>
 
 int main(void) {
-    const char *source = "mov rax, 42\nret\n";
+    const char *source = "mov rax, 42
+ret
+";
     tasm_result result;
 
     if (!tasm_assemble(source, &result)) {
-        fprintf(stderr, "line %u: %s\n", result.error_line, result.error);
+        fprintf(stderr, "line %u: %s
+", result.error_line, result.error);
         return 1;
     }
 
-    printf("assembled %zu bytes\n", result.size);
+    printf("assembled %zu bytes
+", result.size);
     tasm_result_free(&result);
     return 0;
 }
