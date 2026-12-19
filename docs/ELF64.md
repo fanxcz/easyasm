@@ -2,7 +2,7 @@
 
 ## Current output contract
 
-The default output remains a minimal static `ET_EXEC` image with one RX load segment. The optional `--object` mode writes a linkable ELF64 `ET_REL` object with `.text`, `.strtab`, `.symtab`, `.shstrtab`, and a global `_start` symbol. The first object-writer milestone has no undefined symbols or relocation sections yet: local branch fixups are resolved before object emission. It is not a general ELF linker and does not provide TLS, unwind metadata, or shared-library support.
+The default output remains a minimal static `ET_EXEC` image with one RX load segment. The optional `--object` mode writes a linkable ELF64 `ET_REL` object with `.text`, `.strtab`, `.symtab`, `.shstrtab`, and a global `_start` symbol. Object mode resolves local branch fixups and emits `.rela.text` records for declared external references. `.global` exports labels and `.extern` declares unresolved symbols. Relocations currently use `R_X86_64_PC32` with addend -4. It is not a general ELF linker and does not provide TLS, unwind metadata, or shared-library support.
 
 ## ELF header validation checklist
 
