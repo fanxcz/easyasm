@@ -35,13 +35,10 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 ## Not implemented yet (v0.2 requirements)
 
 - General memory operands: `mov r64, [base + disp]`, `mov [base + disp], r64`, ModR/M + SIB, disp8/disp32, and REX.X index handling.
-- Immediate forms for ALU instructions and `cmp r64, imm32`.
 - `.rodata`/section model and data relocation support beyond inline labels.
-- General memory operands: base/index/scale/displacement with complete ModR/M + SIB support.
-- Immediate forms for ALU instructions and `cmp r64, imm32`.
 - A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
 - Full parser validation for all malformed operand forms, robust numeric grammar, and a comprehensive NASM-compatible test matrix.
-- W^X JIT mode (the current helper intentionally maps RWX to match the initial requested interface; production use should prefer write-then-execute protection).
+- Full ELF64 validation and a richer object/section model; current output is a minimal Linux executable writer.
 
 ## Security notes
 
