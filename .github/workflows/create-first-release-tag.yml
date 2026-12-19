@@ -42,6 +42,9 @@ jobs:
             exit 0
           fi
 
+      - name: Install NASM for byte-comparison tests
+        run: sudo apt-get update && sudo apt-get install -y nasm
+
       - name: Build and run the complete test suite
         run: make clean all test
 
