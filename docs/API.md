@@ -8,7 +8,7 @@ The implementation currently requires Linux x86-64 because ELF writing and JIT a
 
 ## API versioning
 
-`TASM_API_VERSION` is the compile-time API version macro. `tasm_api_version()` returns the version implemented by the linked library. Consumers should compare the runtime value with the version they were built against before relying on optional API extensions. Version 2 adds the ELF64 relocatable-object writer while preserving the `tasm_result` layout. Consumers must compare `tasm_api_version()` with the header's `TASM_API_VERSION` before using optional API extensions.
+`TASM_API_VERSION` is the compile-time API version macro. `tasm_api_version()` returns the version implemented by the linked library. Consumers should compare the runtime value with the version they were built against before relying on optional API extensions. Version 3 adds object-mode assembly metadata, explicit `.global` / `.extern` declarations, and ELF64 PC-relative relocation records. The public `tasm_result` structure now includes owned object metadata; rebuild consumers against the matching header and library. Consumers must compare `tasm_api_version()` with the header's `TASM_API_VERSION` before using optional API extensions.
 
 ## Types
 
@@ -71,9 +71,9 @@ Writes a minimal Linux x86-64 `ET_EXEC` image with one RX load segment. This is 
 
 Signature: `int tasm_write_elf64_object(const char *path, const tasm_result *result)`
 
-Writes an ELF64 `ET_REL` object with a `.text` section, `.strtab`, `.symtab`, `.shstrtab`, and one global function symbol named `_start`. The current assembler resolves local branch fixups before the writer is called. The object format does not yet include relocation sections, external/undefined symbols, source-level sections, or per-label symbol export. Link the object with a system linker, for example `ld -o program program.o`.
+Writes an ELF64 `ET_REL` object with a `.text` section, `.strtab`, `.symtab`, `.shstrtab`, and one global function symbol named `_start`. The current assembler resolves local branch fixups before the writer is called. The object format includes `.rela.text` entries for declared external PC-relative references and exports labels marked with `.global`. Only `.text` is currently supported; source-level `.data` and other section switching remain future work. Link the object with a system linker, for example `ld -o program program.o`.
 
-The writer returns non-zero on success and zero on invalid input or I/O failure. It does not execute or link the generated object.
+Use `tasm_assemble_object` before calling this writer. `.extern name` declares an external symbol; unresolved references to undeclared names are rejected. `.global name` exports a defined label. The writer emits `R_X86_64_PC32` relocations with the x86-64 PC-relative addend. It returns non-zero on success and zero on invalid input or I/O failure. It does not execute or link the generated object.
 
 ## Library build
 
