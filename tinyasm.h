@@ -69,8 +69,42 @@ static int line(ctx*c){
 }
 int tasm_assemble(const char*s,tasm_result*r){ctx c;size_t i,j;int64_t d;if(!s||!r)return 0;memset(r,0,sizeof*r);r->capacity=TASM_MAX;r->data=malloc(r->capacity);if(!r->data){snprintf(r->error,sizeof r->error,"allocation failed");return 0;}memset(&c,0,sizeof c);c.p=s;c.line=1;c.r=r;while(*c.p){if(!line(&c))goto bad;while(*c.p&&*c.p!='\n'){if(*c.p==';'||*c.p=='#'){while(*c.p&&*c.p!='\n')c.p++;break;}if(*c.p!=' '&&*c.p!='\t'&&*c.p!='\r'){err(&c,"unexpected trailing input");goto bad;}c.p++;}if(*c.p=='\n'){c.p++;c.line++;}}for(i=0;i<c.nf;i++){for(j=0;j<c.nl;j++)if(!strcmp(c.f[i].n,c.l[j].n))break;if(j==c.nl){r->error_line=c.f[i].line;snprintf(r->error,sizeof r->error,"unresolved label: %s",c.f[i].n);goto bad;}d=(int64_t)c.l[j].p-(int64_t)(c.f[i].p+4);if(d<INT32_MIN||d>INT32_MAX){snprintf(r->error,sizeof r->error,"rel32 out of range");goto bad;}{uint32_t z=(uint32_t)(int32_t)d;int k;for(k=0;k<4;k++)r->data[c.f[i].p+k]=(uint8_t)(z>>(8*k));}}return 1;bad:free(r->data);r->data=NULL;return 0;}
 void tasm_result_free(tasm_result*r){if(r){free(r->data);memset(r,0,sizeof*r);}}
-void*tasm_jit_alloc(const tasm_result*r){long pg;size_t n;void*p;if(!r||!r->data||!r->size)return NULL;pg=sysconf(_SC_PAGESIZE);if(pg<1)return NULL;n=(r->size+(size_t)pg-1)&~((size_t)pg-1);p=mmap(NULL,n,PROT_READ|PROT_WRITE|PROT_EXEC,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);if(p==MAP_FAILED)return NULL;memcpy(p,r->data,r->size);return p;}
-void tasm_jit_free(void*p,size_t n){long pg;if(!p)return;pg=sysconf(_SC_PAGESIZE);if(pg>0)(void)munmap(p,(n+(size_t)pg-1)&~((size_t)pg-1));}
+static int tasm_page_size(size_t *out) {
+    long value = sysconf(_SC_PAGESIZE);
+    if (value <= 0) return 0;
+    *out = (size_t)value;
+    return 1;
+}
+static int tasm_page_round(size_t value, size_t page, size_t *out) {
+    size_t remainder;
+    if (value == 0 || page == 0) return 0;
+    remainder = value % page;
+    if (remainder == 0) { *out = value; return 1; }
+    if (value > SIZE_MAX - (page - remainder)) return 0;
+    *out = value + page - remainder;
+    return 1;
+}
+void *tasm_jit_alloc(const tasm_result *result) {
+    size_t page_size, mapped_size;
+    void *memory;
+    if (!result || !result->data || result->size == 0) return NULL;
+    if (!tasm_page_size(&page_size) || !tasm_page_round(result->size, page_size, &mapped_size)) return NULL;
+    memory = mmap(NULL, mapped_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (memory == MAP_FAILED) return NULL;
+    memcpy(memory, result->data, result->size);
+    /* W^X: never leave a JIT page writable and executable at the same time. */
+    if (mprotect(memory, mapped_size, PROT_READ | PROT_EXEC) != 0) {
+        (void)munmap(memory, mapped_size);
+        return NULL;
+    }
+    return memory;
+}
+void tasm_jit_free(void *memory, size_t code_size) {
+    size_t page_size, mapped_size;
+    if (!memory || code_size == 0) return;
+    if (!tasm_page_size(&page_size) || !tasm_page_round(code_size, page_size, &mapped_size)) return;
+    (void)munmap(memory, mapped_size);
+}
 int tasm_write_elf64(const char*path,const tasm_result*r){Elf64_Ehdr e;Elf64_Phdr p;int fd;uint8_t z[4096]={0};size_t pad=0x1000-sizeof e-sizeof p,done=0;ssize_t n;if(!path||!r||!r->data)return 0;memset(&e,0,sizeof e);memcpy(e.e_ident,ELFMAG,SELFMAG);e.e_ident[EI_CLASS]=ELFCLASS64;e.e_ident[EI_DATA]=ELFDATA2LSB;e.e_ident[EI_VERSION]=EV_CURRENT;e.e_type=ET_EXEC;e.e_machine=EM_X86_64;e.e_version=EV_CURRENT;e.e_entry=0x401000;e.e_phoff=sizeof e;e.e_ehsize=sizeof e;e.e_phentsize=sizeof p;e.e_phnum=1;memset(&p,0,sizeof p);p.p_type=PT_LOAD;p.p_flags=PF_R|PF_X;p.p_vaddr=p.p_paddr=0x400000;p.p_filesz=p.p_memsz=0x1000+r->size;p.p_align=0x1000;fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0755);if(fd<0)return 0;if(write(fd,&e,sizeof e)!=(ssize_t)sizeof e||write(fd,&p,sizeof p)!=(ssize_t)sizeof p)goto fail;while(pad){size_t q=pad>sizeof z?sizeof z:pad;if(write(fd,z,q)!=(ssize_t)q)goto fail;pad-=q;}while(done<r->size){n=write(fd,r->data+done,r->size-done);if(n<=0)goto fail;done+=(size_t)n;}if(fchmod(fd,0755)||close(fd))return 0;return 1;fail:close(fd);return 0;}
 #endif
 #endif
