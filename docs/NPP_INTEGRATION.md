@@ -39,3 +39,16 @@ N++ currently emits Windows PE and Linux ELF from a typed AST and has its own im
 ## Build relationship
 
 Build EasyASM independently with `make`. Build N++ using its own CMake presets and workflows. A future CI integration job can build both repositories and run an interoperability fixture; it must not make the N++ build depend on an unpinned external binary.
+
+## Example workflow today
+
+The supported N++ to EasyASM boundary is currently a host-side C API call. The N++ compiler's `extern "C"` declarations are LLVM-path-only; the built-in Native backend explicitly rejects `extern`. Therefore a program like `examples/ffi.npp` demonstrates ordinary C ABI FFI, not an EasyASM integration. Do not present it as an assembler feature.
+
+A safe experimental host workflow is:
+
+1. Assemble a trusted `.asm` file with the EasyASM CLI or call `tasm_assemble` from a C/C++ host.
+2. Validate the output and decide whether it is an ELF executable or an in-process JIT routine.
+3. If embedding in an N++ application, expose a narrow C ABI wrapper and call it through an N++ LLVM FFI declaration only after the wrapper's ABI and platform are tested.
+4. Keep ownership, error propagation, register clobbers, stack alignment, and executable-memory lifetime explicit.
+
+This is not a direct `.npp` assembler pipeline and does not permit `.asm` code to be imported by `npp build`.
