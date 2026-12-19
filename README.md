@@ -1,17 +1,55 @@
-# tinyasm
+# EasyASM
 
-C17 Linux x86-64 assembler prototype. Build with `make`; the source is in `tinyasm.h` and `main.c`.
+A small C17 assembler for Linux x86-64, designed as a readable systems-programming project. The implementation is a single-header library (`tinyasm.h`) plus a command-line driver (`main.c`).
 
-## Build
+> **Status: early development / not yet v0.2-complete.** The current code is a working foundation, not a production-ready NASM replacement. See the feature matrix below before relying on it.
 
-    make
-    ./tasm input.asm output
-    ./tasm --bench
+## Build and run
 
-## Current implementation status
+Requirements: Linux x86-64 or WSL2, GCC or Clang, GNU Make. NASM is needed only for the independent byte-comparison test.
 
-Implemented: 64-bit register names, register-register MOV/ALU operations, MOV imm64, PUSH/POP, rel32 branches and calls, RET, SYSCALL, NOP, DB/DQ, labels, a basic ELF64 ET_EXEC writer, and an RWX mmap JIT allocator.
+```sh
+make
+./tasm examples/hello_world.asm hello
+./hello
+make test
+make bench
+```
 
-Not yet implemented: general memory operands and SIB/disp addressing, RIP-relative LEA, immediate ALU/CMP, complete requested NASM syntax, and compile-time precomputed FNV constants. The hello-world sample is a target specification and must not be considered verified until those missing features are completed. The current byte test is a limited register-instruction comparison only.
+The assembler itself does not invoke NASM, `ld`, or libc to create the output executable. The CLI and library use the C runtime for file I/O and memory management. The generated ELF is a static `ET_EXEC` with a single load segment and Linux syscalls in user code.
 
-This is an incomplete v0.1 scaffold, not the full v0.2 feature set. Do not run untrusted assembly through the RWX JIT.
+## Implemented today
+
+- C17 library API: `tasm_assemble`, `tasm_result_free`, `tasm_jit_alloc`, `tasm_jit_free`, `tasm_write_elf64`.
+- 16 64-bit general-purpose register names.
+- Register-register `mov`, `add`, `sub`, `xor`, `and`, `or`, `cmp`, and two-operand `imul` encodings.
+- `mov r64, imm64`; `push` / `pop`; `ret`; `syscall`; `nop`.
+- `jmp`, `call`, `je`, `jne`, `jg`, `jl`, `jge`, `jle` with rel32 fixups.
+- `db` byte/string data and `dq` integer data.
+- Labels, duplicate-label detection, unresolved-label diagnostics, and line numbers.
+- RIP-relative `lea r64, [rel label]`.
+- Basic Linux ELF64 executable writer and RWX `mmap` JIT allocation helper.
+
+## Not implemented yet (v0.2 requirements)
+
+- General memory operands: `mov r64, [base + disp]`, `mov [base + disp], r64`, ModR/M + SIB, disp8/disp32, and REX.X index handling.
+- Immediate forms for ALU instructions and `cmp r64, imm32`.
+- `.rodata`/section model and data relocation support beyond inline labels.
+- Compile-time FNV-1a constants with generated mathematical verification. Current code computes hashes at runtime and uses register-name string comparisons.
+- Full parser validation for all malformed operand forms, robust numeric grammar, and a comprehensive NASM-compatible test matrix.
+- W^X JIT mode (the current helper intentionally maps RWX to match the initial requested interface; production use should prefer write-then-execute protection).
+
+## Security notes
+
+Do not assemble or JIT untrusted source. `tasm_jit_alloc` creates executable writable memory. The generated ELF runs with the invoking user's permissions and can execute arbitrary syscalls. The CLI does not sandbox generated programs.
+
+## Project layout
+
+- `tinyasm.h` — public declarations and optional implementation (`#define TASM_IMPLEMENTATION` in one translation unit).
+- `main.c` — CLI and throughput benchmark.
+- `examples/` — assembly examples.
+- `tests/` — NASM byte comparison tests.
+
+## License
+
+MIT. See `LICENSE`.
