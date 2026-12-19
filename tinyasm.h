@@ -21,6 +21,7 @@ TASM_API void tasm_result_free(tasm_result*);
 TASM_API void *tasm_jit_alloc(const tasm_result*);
 TASM_API void tasm_jit_free(void*,size_t);
 TASM_API int tasm_write_elf64(const char*,const tasm_result*);
+TASM_API int tasm_write_elf64_object(const char*,const tasm_result*);
 #ifdef TASM_IMPLEMENTATION
 unsigned tasm_api_version(void) { return TASM_API_VERSION; }
 #if !defined(__linux__) || !defined(__x86_64__)
@@ -378,5 +379,131 @@ done:
     if(close(fd)!=0) ok=0;
     return ok;
 }
+
+static size_t tasm_align_up(size_t value,size_t alignment) {
+    size_t remainder=value%alignment;
+    if(remainder==0) return value;
+    if(value>SIZE_MAX-(alignment-remainder)) return SIZE_MAX;
+    return value+(alignment-remainder);
+}
+
+static int tasm_write_padding(int fd,size_t count) {
+    static const uint8_t zeroes[64]={0};
+    while(count) {
+        size_t chunk=count<sizeof zeroes?count:sizeof zeroes;
+        if(!tasm_write_all(fd,zeroes,chunk)) return 0;
+        count-=chunk;
+    }
+    return 1;
+}
+
+/*
+ * Write a deliberately small, linkable ELF64 ET_REL object.
+ * The current flat assembler has already resolved all local rel32 fixups;
+ * this first object format therefore exports only the entry symbol _start
+ * and contains no relocation records or undefined symbols yet.
+ */
+int tasm_write_elf64_object(const char *path,const tasm_result *result) {
+    static const char section_names[]=
+        "\0.text\0.strtab\0.symtab\0.shstrtab\0";
+    static const char symbol_names[]="\0_start\0";
+    enum { SECTION_NULL=0,SECTION_TEXT=1,SECTION_STRTAB=2,
+           SECTION_SYMTAB=3,SECTION_SHSTRTAB=4,SECTION_COUNT=5 };
+    Elf64_Ehdr header;
+    Elf64_Shdr sections[SECTION_COUNT];
+    Elf64_Sym symbols[2];
+    size_t text_offset=sizeof header;
+    size_t strtab_offset,symtab_offset,shstrtab_offset,section_table_offset;
+    size_t cursor;
+    int fd,ok=0;
+
+    if(!path||!result||!result->data||result->size==0||
+       result->size>TASM_MAX)
+        return 0;
+
+    strtab_offset=text_offset+result->size;
+    symtab_offset=tasm_align_up(strtab_offset+sizeof symbol_names,8);
+    if(symtab_offset==SIZE_MAX) return 0;
+    shstrtab_offset=symtab_offset+sizeof symbols;
+    section_table_offset=tasm_align_up(shstrtab_offset+sizeof section_names,8);
+    if(section_table_offset==SIZE_MAX||
+       section_table_offset>SIZE_MAX-sizeof sections)
+        return 0;
+
+    memset(&header,0,sizeof header);
+    memcpy(header.e_ident,ELFMAG,SELFMAG);
+    header.e_ident[EI_CLASS]=ELFCLASS64;
+    header.e_ident[EI_DATA]=ELFDATA2LSB;
+    header.e_ident[EI_VERSION]=EV_CURRENT;
+    header.e_type=ET_REL;
+    header.e_machine=EM_X86_64;
+    header.e_version=EV_CURRENT;
+    header.e_ehsize=sizeof header;
+    header.e_shoff=section_table_offset;
+    header.e_shentsize=sizeof(Elf64_Shdr);
+    header.e_shnum=SECTION_COUNT;
+    header.e_shstrndx=SECTION_SHSTRTAB;
+
+    memset(sections,0,sizeof sections);
+    sections[SECTION_TEXT].sh_name=1;
+    sections[SECTION_TEXT].sh_type=SHT_PROGBITS;
+    sections[SECTION_TEXT].sh_flags=SHF_ALLOC|SHF_EXECINSTR;
+    sections[SECTION_TEXT].sh_offset=text_offset;
+    sections[SECTION_TEXT].sh_size=result->size;
+    sections[SECTION_TEXT].sh_addralign=16;
+
+    sections[SECTION_STRTAB].sh_name=7;
+    sections[SECTION_STRTAB].sh_type=SHT_STRTAB;
+    sections[SECTION_STRTAB].sh_offset=strtab_offset;
+    sections[SECTION_STRTAB].sh_size=sizeof symbol_names;
+    sections[SECTION_STRTAB].sh_addralign=1;
+
+    sections[SECTION_SYMTAB].sh_name=15;
+    sections[SECTION_SYMTAB].sh_type=SHT_SYMTAB;
+    sections[SECTION_SYMTAB].sh_offset=symtab_offset;
+    sections[SECTION_SYMTAB].sh_size=sizeof symbols;
+    sections[SECTION_SYMTAB].sh_link=SECTION_STRTAB;
+    sections[SECTION_SYMTAB].sh_info=1;
+    sections[SECTION_SYMTAB].sh_addralign=8;
+    sections[SECTION_SYMTAB].sh_entsize=sizeof(Elf64_Sym);
+
+    sections[SECTION_SHSTRTAB].sh_name=23;
+    sections[SECTION_SHSTRTAB].sh_type=SHT_STRTAB;
+    sections[SECTION_SHSTRTAB].sh_offset=shstrtab_offset;
+    sections[SECTION_SHSTRTAB].sh_size=sizeof section_names;
+    sections[SECTION_SHSTRTAB].sh_addralign=1;
+
+    memset(symbols,0,sizeof symbols);
+    symbols[1].st_name=1;
+    symbols[1].st_info=ELF64_ST_INFO(STB_GLOBAL,STT_FUNC);
+    symbols[1].st_shndx=SECTION_TEXT;
+    symbols[1].st_value=0;
+    symbols[1].st_size=result->size;
+
+    fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0644);
+    if(fd<0) return 0;
+
+    if(!tasm_write_all(fd,&header,sizeof header)||
+       !tasm_write_all(fd,result->data,result->size)||
+       !tasm_write_all(fd,symbol_names,sizeof symbol_names))
+        goto done;
+
+    cursor=strtab_offset+sizeof symbol_names;
+    if(!tasm_write_padding(fd,symtab_offset-cursor)||
+       !tasm_write_all(fd,symbols,sizeof symbols)||
+       !tasm_write_all(fd,section_names,sizeof section_names))
+        goto done;
+
+    cursor=shstrtab_offset+sizeof section_names;
+    if(!tasm_write_padding(fd,section_table_offset-cursor)||
+       !tasm_write_all(fd,sections,sizeof sections))
+        goto done;
+
+    ok=1;
+done:
+    if(close(fd)!=0) ok=0;
+    return ok;
+}
+
 #endif
 #endif
