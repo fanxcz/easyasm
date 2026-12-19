@@ -8,7 +8,7 @@ The implementation currently requires Linux x86-64 because ELF writing and JIT a
 
 ## API versioning
 
-`TASM_API_VERSION` is the compile-time API version macro. `tasm_api_version()` returns the version implemented by the linked library. Consumers should compare the runtime value with the version they were built against before relying on optional API extensions. Version 1 identifies the current initial C interface; it does not promise ABI stability beyond the documented version policy.
+`TASM_API_VERSION` is the compile-time API version macro. `tasm_api_version()` returns the version implemented by the linked library. Consumers should compare the runtime value with the version they were built against before relying on optional API extensions. Version 2 adds the ELF64 relocatable-object writer while preserving the `tasm_result` layout. Consumers must compare `tasm_api_version()` with the header's `TASM_API_VERSION` before using optional API extensions.
 
 ## Types
 
@@ -65,7 +65,7 @@ Unmaps the page-rounded range for a pointer returned by tasm_jit_alloc. Pass the
 
 Signature: int tasm_write_elf64(const char *path, const tasm_result *result)
 
-Writes a minimal Linux x86-64 executable. This is not a general-purpose linker or relocatable object writer. The current ELF writer has a deliberately small fixed layout and is not yet a comprehensive ELF validator.
+Writes a minimal Linux x86-64 `ET_EXEC` image with one RX load segment. This is not a general-purpose linker.\n\n### tasm_write_elf64_object\n\nSignature: `int tasm_write_elf64_object(const char *path, const tasm_result *result)`\n\nWrites an ELF64 `ET_REL` object with a `.text` section, `.strtab`, `.symtab`, `.shstrtab`, and one global function symbol named `_start`. The current assembler resolves local branch fixups before the writer is called. The object format does not yet include relocation sections, external/undefined symbols, source-level sections, or per-label symbol export. Link the object with a system linker, for example `ld -o program program.o`.\n\nThe writer returns non-zero on success and zero on invalid input or I/O failure. It does not execute or link the generated object.
 
 ## Library build
 
