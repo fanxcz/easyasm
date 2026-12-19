@@ -49,7 +49,6 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 
 ## Remaining work (v0.2 and later)
 
-- A typed AST and multi-pass parser; the current parser remains compact and line-oriented.
 - `.rodata`/section model and data relocation support beyond inline labels.
 - A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
 - Full parser validation for every malformed operand form and a comprehensive NASM-compatible test matrix.
