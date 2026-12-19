@@ -44,6 +44,9 @@ int main(void) {
     CHECK("jle", 0xBCD1BD52);
     CHECK("db", 0x571CC6C3);
     CHECK("dq", 0x481CAF26);
+    CHECK("div", 0xE562AB48);
+    CHECK("movb", 0x174AFE81);
+    CHECK("movzx", 0xA3D337D3);
     puts("FNV-1a constants verified");
     return 0;
 }
