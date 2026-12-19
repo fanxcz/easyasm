@@ -477,8 +477,8 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     Elf64_Sym symbols[2+TASM_NLABEL+TASM_NFIX];
     Elf64_Rela relas[TASM_NFIX];
     char strtab[1+64*(TASM_NLABEL+TASM_NFIX+1)];
-    size_t label_index[TASM_NLABEL],external_index[TASM_NFIX];
-    size_t nlocal=0,nglobal=0,nexternal=0,nsym=0,nrela=0,str_used=1;
+    size_t external_index[TASM_NFIX];
+    size_t nlocal=0,nexternal=0,nsym=0,nrela=0,str_used=1;
     size_t text_off=sizeof eh,rela_off,sym_off,str_off,shstr_off,shoff,cursor;
     size_t i,j;int fd,ok=0;
     if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||!result->object)return 0;
@@ -493,7 +493,6 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
         if(!sym->global) {
             size_t idx=nsym++,nameoff=tasm_string_add(strtab,&str_used,sym->name);
             if(nameoff==SIZE_MAX)return 0;
-            label_index[i]=idx;
             symbols[idx].st_name=(Elf64_Word)nameoff;
             symbols[idx].st_info=ELF64_ST_INFO(STB_LOCAL,STT_NOTYPE);
             symbols[idx].st_shndx=S_TEXT;
@@ -505,7 +504,6 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
         if(sym->global) {
             size_t idx=nsym++,nameoff=tasm_string_add(strtab,&str_used,sym->name);
             if(nameoff==SIZE_MAX)return 0;
-            label_index[i]=idx;
             symbols[idx].st_name=(Elf64_Word)nameoff;
             symbols[idx].st_info=ELF64_ST_INFO(STB_GLOBAL,STT_FUNC);
             symbols[idx].st_shndx=S_TEXT;
@@ -523,16 +521,9 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
         symbols[idx].st_shndx=S_TEXT;
         symbols[idx].st_value=0;
         symbols[idx].st_size=result->size;
-        nglobal++;
     }
     for(i=0;i<result->object->relocation_count;i++) {
         const tasm_object_relocation *rel=&result->object->relocations[i];
-        for(j=0;j<nexternal;j++) {
-            size_t prior=0,k;
-            for(k=0;k<i;k++)if(!strcmp(result->object->relocations[k].name,rel->name))prior++;
-            if(prior)continue;
-            (void)j;
-        }
         for(j=0;j<i;j++)if(!strcmp(result->object->relocations[j].name,rel->name))break;
         if(j<i)continue;
         {
