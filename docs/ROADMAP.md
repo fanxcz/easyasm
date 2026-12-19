@@ -30,7 +30,7 @@ This roadmap separates working behavior from planned work. A milestone is comple
 - [ ] Lexer and typed operand AST separated from encoding.
 - [ ] Bounded dynamic vectors for labels and fixups.
 - [ ] Structured diagnostics with source spans and stable error codes.
-- [ ] ELF header/program-header validation and overflow-safe layout.
+- [x] Overflow-safe minimal ELF layout and EINTR-safe complete file writes.\n- [x] Independent `readelf` validation of ELF64 header, single RX load segment, entry point, executable mode and runtime output.\n- [ ] General ELF header/program-header validation and multi-segment layout.
 - [ ] Separate code/data segments and read-only data support.
 - [ ] Relocatable object output only after symbol and relocation model is specified.
 - [ ] ELF inspection tests with readelf/llvm-readobj.
