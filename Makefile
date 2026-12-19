@@ -39,6 +39,7 @@ test: tasm libtinyasm.a libtinyasm.so
 	sh tests/examples_smoke.sh
 	sh tests/verify.sh
 	sh tests/elf_validation.sh
+	sh tests/elf_object_validation.sh
 
 bench: tasm
 	./tasm --bench
