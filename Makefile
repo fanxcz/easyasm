@@ -1,18 +1,34 @@
 CC ?= gcc
+AR ?= ar
 CFLAGS ?= -O2 -Wall -Wextra -Wpedantic -std=c17
 CLANG_FORMAT ?= clang-format
 
-.PHONY: all test bench format clean
+.PHONY: all lib test bench format clean
 
-all: tasm
+all: tasm libtinyasm.a libtinyasm.so
+
+lib: libtinyasm.a libtinyasm.so
 
 tasm: main.c tinyasm.h
 	$(CC) $(CFLAGS) -o $@ main.c
 
-test: tasm
+
+tinyasm.o: tinyasm_impl.c tinyasm.h
+	$(CC) $(CFLAGS) -c tinyasm_impl.c -o $@
+
+tinyasm.pic.o: tinyasm_impl.c tinyasm.h
+	$(CC) $(CFLAGS) -fPIC -c tinyasm_impl.c -o $@
+
+libtinyasm.a: tinyasm.o
+	$(AR) rcs $@ $^
+
+libtinyasm.so: tinyasm.pic.o
+	$(CC) -shared -o $@ $^
+
+test: tasm libtinyasm.a
 	$(CC) $(CFLAGS) -o fnv1a-test tests/fnv1a.c
 	./fnv1a-test
-	$(CC) $(CFLAGS) -I. -o api-version-test tests/api_version.c
+	$(CC) $(CFLAGS) -I. -o api-version-test tests/api_version.c libtinyasm.a
 	./api-version-test
 	$(CC) $(CFLAGS) -I. -o jit-test tests/jit.c
 	./jit-test
@@ -28,4 +44,4 @@ format:
 	$(CLANG_FORMAT) -i main.c tinyasm.h
 
 clean:
-	rm -f tasm fnv1a-test api-version-test jit-test invalid-operands-test *.o *.elf
+	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test jit-test invalid-operands-test *.o *.elf
