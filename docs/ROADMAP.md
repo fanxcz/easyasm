@@ -34,9 +34,10 @@ This roadmap separates working behavior from planned work. A milestone is comple
 - [x] Independent `readelf` validation of ELF64 header, single RX load segment, entry point, executable mode and runtime output.
 - [ ] General ELF header/program-header validation and multi-segment layout.
 - [ ] Separate code/data segments and read-only data support.
-- [x] Initial ELF64 `ET_REL` writer with `.text`, string tables, `.symtab`, and global `_start`.
-- [x] CLI `--object` mode and linker-plus-execution test using `readelf` and `ld`.
-- [ ] Source-level sections, per-label symbol export, undefined symbols, and relocation records.
+- [x] ELF64 `ET_REL` writer with `.text`, `.rela.text`, string tables, `.symtab`, and section symbol.
+- [x] `.global` / `.extern` declarations, exported labels, and external `R_X86_64_PC32` fixups.
+- [x] CLI `--object` mode plus `readelf`, system-linker, and execution tests.
+- [ ] Source-level `.data` and arbitrary section switching; additional relocation kinds and symbol types.
 
 ## 0.4 — Tooling and integration
 
