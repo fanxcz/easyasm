@@ -31,6 +31,8 @@ mov [rel message], rax
 push r12
 pop r12
 ret
+message:
+db 0
 ASM
 
 cat >"$tmp/dump.c" <<'C'
