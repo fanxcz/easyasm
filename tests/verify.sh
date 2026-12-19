@@ -21,6 +21,7 @@ mov rax, [rbx + 8]
 mov [rbx + 8], rax
 mov r10, [r12]
 mov r11, [r13]
+mov rax, [rbp]
 mov rax, [rsp + 8]
 mov rax, [rbx + r12*2]
 mov rax, [rbx + rcx*1]
