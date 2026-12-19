@@ -27,6 +27,11 @@ The command-line tool writes a minimal Linux x86-64 ELF executable. It does not 
 | `function_call.asm` | local CALL | Demonstrates labels and RET |
 | `stack.asm` | PUSH/POP | Instruction demonstration, not an ABI template |
 | `data_layout.asm` | DB/DQ | Inline bytes, not ELF sections |
+| `bitwise.asm` | AND/OR/XOR | Register and immediate forms |
+| `loop_sum.asm` | Loop and branches | Computes 1 through 10 |
+| `immediate_ranges.asm` | Immediate boundaries | Exercises imm8 and imm32 choices |
+| `conditional_paths.asm` | Conditional control flow | JG/JMP and labels |
+| `relocations.asm` | Relative fixups | CALL/JMP and RIP-relative LEA |
 
 ## Supported syntax shown
 
