@@ -71,3 +71,12 @@ The NASM comparison suite covers base+disp, extended base registers, base+index*
 - [OSDev x86-64 instruction encoding overview](https://wiki.osdev.org/X86_Instruction_Encoding).
 
 Always use the instruction-specific opcode entry for the exact operand form; a valid ModR/M/SIB layout alone does not make an instruction encoding valid.
+
+
+## Additional scalar forms (current development)
+
+- `div r64`: unsigned RDX:RAX divided by the operand, quotient in RAX and remainder in RDX. The caller must initialize RDX as required by the dividend width.
+- `movb byte [mem], al|cl|dl|bl`: byte store for the four legacy low-byte registers. Extended byte stores and high-byte registers are not implemented.
+- `movzx r64, byte [mem]`: zero-extend a byte memory operand into a 64-bit GPR. The current implementation does not accept a RIP-relative MOVZX operand.
+
+Each form has a hand-checked byte test. The complete NASM comparison matrix remains a release gate.
