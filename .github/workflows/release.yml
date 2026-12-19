@@ -51,6 +51,8 @@ jobs:
           set -euo pipefail
           mkdir -p dist/easyasm
           install -m 0755 tasm dist/easyasm/tasm
+          install -m 0644 libtinyasm.a libtinyasm.so dist/easyasm/
+          install -m 0644 tinyasm_impl.c dist/easyasm/
           cp README.md LICENSE Makefile tinyasm.h main.c dist/easyasm/
           cp -R docs examples tests dist/easyasm/
           tar -C dist -czf easyasm-linux-x86_64.tar.gz easyasm
