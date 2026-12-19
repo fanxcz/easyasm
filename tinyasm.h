@@ -63,7 +63,27 @@ static int line(ctx*c){
  if(h==TASM_HASH_RET)return emit(c,0xc3);if(h==TASM_HASH_SYSCALL)return emit(c,0x0f)&&emit(c,5);if(h==TASM_HASH_NOP)return emit(c,0x90);
  if(h==TASM_HASH_MOV||h==TASM_HASH_ADD||h==TASM_HASH_SUB||h==TASM_HASH_XOR||h==TASM_HASH_AND||h==TASM_HASH_OR||h==TASM_HASH_CMP||h==TASM_HASH_IMUL){
   if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected GPR");if(!comma(c))return 0;ws(c);
-  if(h==TASM_HASH_MOV&&*c->p>='0'&&*c->p<='9'){if(!number(c,&v))return 0;return rex(c,1,0,0,x>>3)&&emit(c,(uint8_t)(0xb8+(x&7)))&&u64(c,(uint64_t)v);}
+  if((*c->p>='0'&&*c->p<='9')||*c->p=='-'){
+   static const int group[8]={-1,0,5,6,4,1,7,0};
+   int extension=-1;
+   if(!number(c,&v))return 0;
+   if(h==TASM_HASH_MOV)return rex(c,1,0,0,x>>3)&&emit(c,(uint8_t)(0xb8+(x&7)))&&u64(c,(uint64_t)v);
+   if(h==TASM_HASH_IMUL){
+    if(v<INT32_MIN||v>INT32_MAX)return err(c,"imul immediate out of signed 32-bit range");
+    return rex(c,1,0,0,x>>3)&&emit(c,0x69)&&mr(c,3,x,x)&&u32(c,(uint32_t)v);
+   }
+   if(h==TASM_HASH_ADD)extension=0;
+   else if(h==TASM_HASH_OR)extension=1;
+   else if(h==TASM_HASH_AND)extension=4;
+   else if(h==TASM_HASH_SUB)extension=5;
+   else if(h==TASM_HASH_XOR)extension=6;
+   else if(h==TASM_HASH_CMP)extension=7;
+   if(extension<0)return err(c,"immediate form is not supported for this instruction");
+   if(v<INT32_MIN||v>INT32_MAX)return err(c,"ALU immediate out of signed 32-bit range");
+   if(v>=INT8_MIN&&v<=INT8_MAX)
+    return rex(c,1,0,0,x>>3)&&emit(c,0x83)&&mr(c,3,extension,x)&&emit(c,(uint8_t)v);
+   return rex(c,1,0,0,x>>3)&&emit(c,0x81)&&mr(c,3,extension,x)&&u32(c,(uint32_t)v);
+  }
   if(!ident(c,b,sizeof b))return 0;y=regid(b);if(y<0)return err(c,"expected source GPR");
   if(h==TASM_HASH_MOV)return rex(c,1,y>>3,0,x>>3)&&emit(c,0x89)&&mr(c,3,y,x);
   if(h==TASM_HASH_ADD)return rex(c,1,y>>3,0,x>>3)&&emit(c,1)&&mr(c,3,y,x);
