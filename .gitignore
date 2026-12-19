@@ -1,0 +1,5 @@
+/tasm
+/*.o
+*.elf
+*.bin
+core
