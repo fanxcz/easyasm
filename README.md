@@ -6,6 +6,8 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 
 ## Documentation and examples
 
+- [Approved architecture and target roadmap](docs/ARCHITECTURE.md)
+
 - [Examples catalog](examples/README.md)
 - [Installation and build guide](docs/INSTALL.md)
 - [Language reference](docs/LANGUAGE.md)
@@ -33,7 +35,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 
 ## Implemented today
 
-- C17 library API: `tasm_assemble`, `tasm_result_free`, `tasm_jit_alloc`, `tasm_jit_free`, `tasm_write_elf64`.
+- C17 library API: `tasm_api_version`, `tasm_assemble`, `tasm_result_free`, `tasm_jit_alloc`, `tasm_jit_free`, `tasm_write_elf64`.
 - 16 64-bit general-purpose register names.
 - Register-register `mov`, `add`, `sub`, `xor`, `and`, `or`, `cmp`, and two-operand `imul` encodings.
 - `mov r64, imm64`; immediate `add`, `sub`, `xor`, `and`, `or`, `cmp`, and `imul`; `push` / `pop`; `ret`; `syscall`; `nop`.
