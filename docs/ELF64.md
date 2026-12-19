@@ -4,7 +4,7 @@
 
 EasyASM currently targets Linux x86-64 only. The command-line tool writes a minimal static `ET_EXEC` image with one loadable segment. The code is placed at a fixed virtual address and execution starts at the first emitted byte.
 
-This is deliberately smaller than a general ELF linker. It is not an ELF relocatable object writer and does not provide dynamic linking, symbol tables, section headers, TLS, unwind metadata, or shared-library support.
+The default output remains a minimal static `ET_EXEC` image with one RX load segment. The optional `--object` mode writes a linkable ELF64 `ET_REL` object with `.text`, `.strtab`, `.symtab`, `.shstrtab`, and a global `_start` symbol. The first object-writer milestone has no undefined symbols or relocation sections yet: local branch fixups are resolved before object emission. It is not a general ELF linker and does not provide TLS, unwind metadata, or shared-library support.
 
 ## ELF header validation checklist
 
@@ -20,7 +20,7 @@ A production writer should validate all of the following before writing:
 - all size and offset arithmetic against overflow;
 - complete writes, interrupted writes, and close errors.
 
-Implemented in the current writer: bounded output-size checks, EINTR-safe complete writes for headers/padding/code, executable permissions, and close-error reporting. `tests/elf_validation.sh` independently inspects the generated ELF with `readelf`, verifies its single RX `PT_LOAD`, fixed entry point and mode, then executes it.\n\nStill not implemented: relocatable `ET_REL` output, multiple sections/segments, section headers, symbol tables, general-purpose validation of arbitrary ELF inputs, or relocation records. Treat the remaining checklist as future hardening work.
+Implemented in the executable writer: bounded output-size checks, EINTR-safe complete writes, executable permissions, and close-error reporting. `tests/elf_validation.sh` independently inspects the generated ELF with `readelf`, verifies its single RX `PT_LOAD`, fixed entry point and mode, then executes it.\n\nImplemented in the first relocatable-object writer: `ET_REL`, `.text`, `.strtab`, `.symtab`, `.shstrtab`, a global `_start` function symbol, aligned section offsets, bounded layout arithmetic and complete writes. `tests/elf_object_validation.sh` checks the object with `readelf`, links it with `ld`, and executes the result.\n\nNot yet implemented: source-level section switching, multiple code/data sections, exported source labels, undefined symbols, relocation records, GOT/PLT, COMDAT, or a general ELF linker. The current flat assembler resolves local branch fixups before the object writer receives the bytes.
 
 ## JIT memory permissions
 
