@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
 }
 C
 
-${CC:-cc} -O2 -Wall -Wextra -std=c17 -I. "$tmp/dump.c" -o "$tmp/dump"
+${CC:-cc} -D_GNU_SOURCE -O2 -Wall -Wextra -std=c17 -I. "$tmp/dump.c" -o "$tmp/dump"
 "$tmp/dump" "$tmp/t.asm" >"$tmp/easyasm.bin"
 printf "bits 64\n" >"$tmp/nasm.asm"
 cat "$tmp/t.asm" >>"$tmp/nasm.asm"
