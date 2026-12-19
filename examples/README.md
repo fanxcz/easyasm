@@ -32,6 +32,10 @@ The command-line tool writes a minimal Linux x86-64 ELF executable. It does not 
 | `immediate_ranges.asm` | Immediate boundaries | Exercises imm8 and imm32 choices |
 | `conditional_paths.asm` | Conditional control flow | JG/JMP and labels |
 | `relocations.asm` | Relative fixups | CALL/JMP and RIP-relative LEA |
+| `memory_base.asm` | Base + displacement | MOV loads and stores |
+| `memory_indexed.asm` | SIB addressing | Base + index × scale + displacement |
+| `memory_no_base.asm` | No-base SIB | Index-only and absolute disp32 |
+| `memory_rip_relative.asm` | RIP-relative data | MOV load/store and LEA |
 
 ## Supported syntax shown
 
@@ -40,9 +44,10 @@ The command-line tool writes a minimal Linux x86-64 ELF executable. It does not 
 - MOV r64, imm64 and immediate ALU/IMUL forms currently supported by the implementation.
 - PUSH/POP, RET, SYSCALL, NOP.
 - JMP/CALL/JE/JNE/JG/JL/JGE/JLE with rel32 labels.
-- LEA r64, [rel label].
+- MOV r64, [memory] and MOV [memory], r64 for the supported 64-bit forms.
+- LEA r64, [base + index * scale + displacement] and [rel label].
 - DB strings/bytes and DQ integer data.
 
 ## Important limits
 
-General `[base + index * scale + displacement]` memory operands, full ModR/M + SIB support, ELF sections, relocatable object files, and a NASM-compatible full instruction set are not yet part of the stable implementation. Consult [the feature matrix](../README.md#implemented-today) before using a form not shown here.
+The parser is still line-oriented and the supported instruction subset is not full NASM compatibility. ELF sections and relocatable object files are not implemented. Run `make test` to check the documented forms against NASM. Consult [the feature matrix](../README.md#implemented-today) before using a form not shown here.
