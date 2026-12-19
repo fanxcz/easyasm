@@ -17,7 +17,7 @@ tinyasm.o: tinyasm_impl.c tinyasm.h
 	$(CC) $(CFLAGS) -c tinyasm_impl.c -o $@
 
 tinyasm.pic.o: tinyasm_impl.c tinyasm.h
-	$(CC) $(CFLAGS) -fPIC -c tinyasm_impl.c -o $@
+	$(CC) $(CFLAGS) -fPIC -fvisibility=hidden -DTASM_BUILD_SHARED -c tinyasm_impl.c -o $@
 
 libtinyasm.a: tinyasm.o
 	$(AR) rcs $@ $^
@@ -30,6 +30,8 @@ test: tasm libtinyasm.a
 	./fnv1a-test
 	$(CC) $(CFLAGS) -I. -o api-version-test tests/api_version.c libtinyasm.a
 	./api-version-test
+	$(CC) $(CFLAGS) -DTASM_USE_SHARED -I. -o api-version-shared-test tests/api_version.c -L. -ltinyasm -Wl,-rpath,'$ORIGIN'
+	./api-version-shared-test
 	$(CC) $(CFLAGS) -I. -o jit-test tests/jit.c
 	./jit-test
 	$(CC) $(CFLAGS) -I. -o invalid-operands-test tests/invalid_operands.c
@@ -44,4 +46,4 @@ format:
 	$(CLANG_FORMAT) -i main.c tinyasm.h
 
 clean:
-	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test jit-test invalid-operands-test *.o *.elf
+	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test api-version-shared-test jit-test invalid-operands-test *.o *.elf
