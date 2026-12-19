@@ -1,0 +1,25 @@
+name: Create EasyASM release tag
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  create-v0-1-0-tag:
+    if: ${{ github.event.head_commit.message == 'release: v0.1.0' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create immutable v0.1.0 tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref='refs/tags/v0.1.0' \
+            -f sha="${GITHUB_SHA}"
