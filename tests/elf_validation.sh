@@ -39,4 +39,11 @@ grep -Eq '^[[:space:]]*LOAD.*R E' "$program_headers"
 printf 'Hello from tinyasm!\n' >"$tmp/expected"
 cmp "$tmp/expected" "$tmp/stdout"
 
-echo "ELF64 header, PT_LOAD permissions, entry point, mode and execution verified"
+: >"$tmp/empty.asm"
+if ./tasm "$tmp/empty.asm" "$tmp/empty-elf" >/dev/null 2>&1; then
+    echo "empty source unexpectedly produced an executable" >&2
+    exit 1
+fi
+[ ! -e "$tmp/empty-elf" ]
+
+echo "ELF64 header, PT_LOAD permissions, entry point, mode, empty-input rejection and execution verified"
