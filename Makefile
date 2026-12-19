@@ -14,6 +14,7 @@ test: tasm
 	./fnv1a-test
 	$(CC) $(CFLAGS) -I. -o jit-test tests/jit.c
 	./jit-test
+	sh tests/examples_smoke.sh
 	sh tests/verify.sh
 
 bench: tasm
