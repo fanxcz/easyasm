@@ -25,7 +25,7 @@ libtinyasm.a: tinyasm.o
 libtinyasm.so: tinyasm.pic.o
 	$(CC) -shared -o $@ $^
 
-test: tasm libtinyasm.a
+test: tasm libtinyasm.a libtinyasm.so
 	$(CC) $(CFLAGS) -o fnv1a-test tests/fnv1a.c
 	./fnv1a-test
 	$(CC) $(CFLAGS) -I. -o api-version-test tests/api_version.c libtinyasm.a
@@ -43,7 +43,7 @@ bench: tasm
 	./tasm --bench
 
 format:
-	$(CLANG_FORMAT) -i main.c tinyasm.h
+	$(CLANG_FORMAT) -i main.c tinyasm.h tinyasm_impl.c
 
 clean:
 	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test api-version-shared-test jit-test invalid-operands-test *.o *.elf
