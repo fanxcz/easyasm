@@ -24,20 +24,30 @@ int tasm_write_elf64(const char*,const tasm_result*);
 #define TASM_MAX (1024u*1024u)
 #define TASM_NLABEL 512
 #define TASM_NFIX 2048
-enum {
-    TASM_HASH_MOV = 0xD19E5C79u, TASM_HASH_ADD = 0x3B391274u,
-    TASM_HASH_SUB = 0xDC4E3915u, TASM_HASH_XOR = 0xCC6BDB7Eu,
-    TASM_HASH_AND = 0x0F29C2A6u, TASM_HASH_OR = 0x5D342984u,
-    TASM_HASH_CMP = 0x0A927767u, TASM_HASH_IMUL = 0xC40BA802u,
-    TASM_HASH_LEA = 0x3D6AE611u, TASM_HASH_RET = 0x30F467ACu,
-    TASM_HASH_SYSCALL = 0xF1D2C19Au, TASM_HASH_NOP = 0x25B1963Eu,
-    TASM_HASH_PUSH = 0x876FFFDDu, TASM_HASH_POP = 0x51335FD0u,
-    TASM_HASH_JMP = 0xC3CF89C0u, TASM_HASH_CALL = 0xB3F184A9u,
-    TASM_HASH_JE = 0x683F73C8u, TASM_HASH_JNE = 0xC8D64D64u,
-    TASM_HASH_JG = 0x6A3F76EEu, TASM_HASH_JL = 0x613F68C3u,
-    TASM_HASH_JGE = 0xCCE79CD1u, TASM_HASH_JLE = 0xBCD1BD52u,
-    TASM_HASH_DB = 0x571CC6C3u, TASM_HASH_DQ = 0x481CAF26u
-};
+#define TASM_HASH_MOV 0xD19E5C79u
+#define TASM_HASH_ADD 0x3B391274u
+#define TASM_HASH_SUB 0xDC4E3915u
+#define TASM_HASH_XOR 0xCC6BDB7Eu
+#define TASM_HASH_AND 0x0F29C2A6u
+#define TASM_HASH_OR 0x5D342984u
+#define TASM_HASH_CMP 0x0A927767u
+#define TASM_HASH_IMUL 0xC40BA802u
+#define TASM_HASH_LEA 0x3D6AE611u
+#define TASM_HASH_RET 0x30F467ACu
+#define TASM_HASH_SYSCALL 0xF1D2C19Au
+#define TASM_HASH_NOP 0x25B1963Eu
+#define TASM_HASH_PUSH 0x876FFFDDu
+#define TASM_HASH_POP 0x51335FD0u
+#define TASM_HASH_JMP 0xC3CF89C0u
+#define TASM_HASH_CALL 0xB3F184A9u
+#define TASM_HASH_JE 0x683F73C8u
+#define TASM_HASH_JNE 0xC8D64D64u
+#define TASM_HASH_JG 0x6A3F76EEu
+#define TASM_HASH_JL 0x613F68C3u
+#define TASM_HASH_JGE 0xCCE79CD1u
+#define TASM_HASH_JLE 0xBCD1BD52u
+#define TASM_HASH_DB 0x571CC6C3u
+#define TASM_HASH_DQ 0x481CAF26u
 typedef struct{char n[64];size_t p;} lab;
 typedef struct{char n[64];size_t p;unsigned line;} fix;
 typedef struct{const char*p;unsigned line;tasm_result*r;lab l[TASM_NLABEL];fix f[TASM_NFIX];size_t nl,nf;} ctx;
@@ -170,9 +180,12 @@ static int emit_memory(ctx *c,int opcode,int reg_field,const tasm_mem *m) {
 static int line(ctx*c){
  char a[64],b[64];int x,y;int64_t v;uint32_t h;ws(c);if(!*c->p||*c->p=='\n'||*c->p==';'||*c->p=='#')return 1;
  {const char*q=c->p;if(!ident(c,a,sizeof a))return 0;ws(c);if(*c->p==':'){c->p++;return label(c,a);}c->p=q;}
- if(!ident(c,a,sizeof a))return 0;h=fnv(a,strlen(a));
+ if(!ident(c,a,sizeof a)) return 0;
+ h=fnv(a,strlen(a));
  if(h==TASM_HASH_LEA){tasm_mem mem;if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected destination GPR");if(!comma(c)||!parse_mem(c,&mem))return 0;return emit_memory(c,0x8d,x,&mem);}
- if(h==TASM_HASH_RET)return emit(c,0xc3);if(h==TASM_HASH_SYSCALL)return emit(c,0x0f)&&emit(c,5);if(h==TASM_HASH_NOP)return emit(c,0x90);
+ if(h==TASM_HASH_RET) return emit(c,0xc3);
+ if(h==TASM_HASH_SYSCALL) return emit(c,0x0f)&&emit(c,5);
+ if(h==TASM_HASH_NOP) return emit(c,0x90);
  if(h==TASM_HASH_MOV){
   tasm_mem mem;
   ws(c);
@@ -198,7 +211,11 @@ static int line(ctx*c){
   return rex(c,1,y>>3,0,x>>3)&&emit(c,0x89)&&mr(c,3,y,x);
  }
  if(h==TASM_HASH_ADD||h==TASM_HASH_SUB||h==TASM_HASH_XOR||h==TASM_HASH_AND||h==TASM_HASH_OR||h==TASM_HASH_CMP||h==TASM_HASH_IMUL){
-  if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected GPR");if(!comma(c))return 0;ws(c);
+  if(!ident(c,b,sizeof b)) return 0;
+  x=regid(b);
+  if(x<0) return err(c,"expected GPR");
+  if(!comma(c)) return 0;
+  ws(c);
   if((*c->p>='0'&&*c->p<='9')||*c->p=='-'){
    int extension=-1;
    if(!number(c,&v))return 0;
@@ -221,7 +238,9 @@ static int line(ctx*c){
     return rex(c,1,0,0,x>>3)&&emit(c,0x83)&&mr(c,3,extension,x)&&emit(c,(uint8_t)v);
    return rex(c,1,0,0,x>>3)&&emit(c,0x81)&&mr(c,3,extension,x)&&u32(c,(uint32_t)v);
   }
-  if(!ident(c,b,sizeof b))return 0;y=regid(b);if(y<0)return err(c,"expected source GPR");
+  if(!ident(c,b,sizeof b)) return 0;
+  y=regid(b);
+  if(y<0) return err(c,"expected source GPR");
   if(h==TASM_HASH_MOV)return rex(c,1,y>>3,0,x>>3)&&emit(c,0x89)&&mr(c,3,y,x);
   if(h==TASM_HASH_ADD)return rex(c,1,y>>3,0,x>>3)&&emit(c,1)&&mr(c,3,y,x);
   if(h==TASM_HASH_SUB)return rex(c,1,y>>3,0,x>>3)&&emit(c,0x29)&&mr(c,3,y,x);
