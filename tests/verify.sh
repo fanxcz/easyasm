@@ -17,6 +17,17 @@ and r9, 255
 or r9, 1
 cmp r9, 42
 imul r9, 3
+mov rax, [rbx + 8]
+mov [rbx + 8], rax
+mov r10, [r12]
+mov r11, [r13]
+mov rax, [rbx + rcx*4 - 16]
+mov rax, [rcx*4 + 0x1000]
+mov rax, [r12 + r9*8 + 127]
+mov [r12 + r9*8 + 127], r10
+lea r10, [rax + rdx*2 + 32]
+mov rax, [rel message]
+mov [rel message], rax
 push r12
 pop r12
 ret
