@@ -1,7 +1,7 @@
-; hello world sample (RIP-relative LEA is planned, not yet implemented)
+; Linux x86-64 hello world via write(1) and exit(60)
 mov rax, 1
 mov rdi, 1
-mov rsi, msg
+lea rsi, [rel msg]
 mov rdx, 20
 syscall
 mov rax, 60
