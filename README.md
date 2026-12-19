@@ -4,6 +4,16 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 
 > **Status: early development / not yet v0.2-complete.** The current code is a working foundation, not a production-ready NASM replacement. See the feature matrix below before relying on it.
 
+## Documentation and examples
+
+- [Examples catalog](examples/README.md)
+- [Language reference](docs/LANGUAGE.md)
+- [Parser and diagnostics](docs/PARSER.md)
+- [x86-64 encoding notes](docs/ENCODING.md)
+- [ELF64 and JIT model](docs/ELF64.md)
+- [Testing and benchmarks](docs/TESTING.md)
+- [N++ integration contract](docs/NPP_INTEGRATION.md)
+
 ## Build and run
 
 Requirements: Linux x86-64 or WSL2, GCC or Clang, GNU Make. NASM is needed only for the independent byte-comparison test.
@@ -34,7 +44,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 
 ## Not implemented yet (v0.2 requirements)
 
-- General memory operands: `mov r64, [base + disp]`, `mov [base + disp], r64`, ModR/M + SIB, disp8/disp32, and REX.X index handling.
+- General memory operands: base/index/scale/displacement with full ModR/M + SIB encoding, disp8/disp32, and REX.X index handling.
 - `.rodata`/section model and data relocation support beyond inline labels.
 - A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
 - Full parser validation for all malformed operand forms, robust numeric grammar, and a comprehensive NASM-compatible test matrix.
