@@ -2,8 +2,6 @@ name: EasyASM Release
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -21,21 +19,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  request-v0-1-0-tag:
-    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v0.1.0')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Create immutable release tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-            -f ref='refs/tags/v0.1.0' \
-            -f sha="${GITHUB_SHA}"
-
   verify-and-package:
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
