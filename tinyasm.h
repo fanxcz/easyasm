@@ -309,6 +309,74 @@ void tasm_jit_free(void *memory, size_t code_size) {
     if (!tasm_page_size(&page_size) || !tasm_page_round(code_size, page_size, &mapped_size)) return;
     (void)munmap(memory, mapped_size);
 }
-int tasm_write_elf64(const char*path,const tasm_result*r){Elf64_Ehdr e;Elf64_Phdr p;int fd;uint8_t z[4096]={0};size_t pad=0x1000-sizeof e-sizeof p,done=0;ssize_t n;if(!path||!r||!r->data)return 0;memset(&e,0,sizeof e);memcpy(e.e_ident,ELFMAG,SELFMAG);e.e_ident[EI_CLASS]=ELFCLASS64;e.e_ident[EI_DATA]=ELFDATA2LSB;e.e_ident[EI_VERSION]=EV_CURRENT;e.e_type=ET_EXEC;e.e_machine=EM_X86_64;e.e_version=EV_CURRENT;e.e_entry=0x401000;e.e_phoff=sizeof e;e.e_ehsize=sizeof e;e.e_phentsize=sizeof p;e.e_phnum=1;memset(&p,0,sizeof p);p.p_type=PT_LOAD;p.p_flags=PF_R|PF_X;p.p_vaddr=p.p_paddr=0x400000;p.p_filesz=p.p_memsz=0x1000+r->size;p.p_align=0x1000;fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0755);if(fd<0)return 0;if(write(fd,&e,sizeof e)!=(ssize_t)sizeof e||write(fd,&p,sizeof p)!=(ssize_t)sizeof p)goto fail;while(pad){size_t q=pad>sizeof z?sizeof z:pad;if(write(fd,z,q)!=(ssize_t)q)goto fail;pad-=q;}while(done<r->size){n=write(fd,r->data+done,r->size-done);if(n<=0)goto fail;done+=(size_t)n;}if(fchmod(fd,0755)||close(fd))return 0;return 1;fail:close(fd);return 0;}
+static int tasm_write_all(int fd,const void *buffer,size_t size) {
+    const uint8_t *bytes=(const uint8_t *)buffer;
+    while(size) {
+        ssize_t written=write(fd,bytes,size);
+        if(written<0&&errno==EINTR) continue;
+        if(written<=0) return 0;
+        bytes+=(size_t)written;
+        size-=(size_t)written;
+    }
+    return 1;
+}
+
+int tasm_write_elf64(const char *path,const tasm_result *result) {
+    Elf64_Ehdr header;
+    Elf64_Phdr segment;
+    static const uint8_t zeroes[4096]={0};
+    const size_t header_region=0x1000;
+    size_t padding;
+    int fd;
+    int ok=0;
+
+    if(!path||!result||!result->data||result->size>TASM_MAX||
+       sizeof header+sizeof segment>header_region||
+       result->size>SIZE_MAX-header_region)
+        return 0;
+
+    memset(&header,0,sizeof header);
+    memcpy(header.e_ident,ELFMAG,SELFMAG);
+    header.e_ident[EI_CLASS]=ELFCLASS64;
+    header.e_ident[EI_DATA]=ELFDATA2LSB;
+    header.e_ident[EI_VERSION]=EV_CURRENT;
+    header.e_type=ET_EXEC;
+    header.e_machine=EM_X86_64;
+    header.e_version=EV_CURRENT;
+    header.e_entry=0x401000;
+    header.e_phoff=sizeof header;
+    header.e_ehsize=sizeof header;
+    header.e_phentsize=sizeof segment;
+    header.e_phnum=1;
+
+    memset(&segment,0,sizeof segment);
+    segment.p_type=PT_LOAD;
+    segment.p_flags=PF_R|PF_X;
+    segment.p_offset=0;
+    segment.p_vaddr=segment.p_paddr=0x400000;
+    segment.p_filesz=segment.p_memsz=header_region+result->size;
+    segment.p_align=0x1000;
+
+    fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0755);
+    if(fd<0) return 0;
+
+    padding=header_region-sizeof header-sizeof segment;
+    if(!tasm_write_all(fd,&header,sizeof header)||
+       !tasm_write_all(fd,&segment,sizeof segment))
+        goto done;
+
+    while(padding) {
+        size_t chunk=padding<sizeof zeroes?padding:sizeof zeroes;
+        if(!tasm_write_all(fd,zeroes,chunk)) goto done;
+        padding-=chunk;
+    }
+    if(!tasm_write_all(fd,result->data,result->size)) goto done;
+    if(fchmod(fd,0755)!=0) goto done;
+    ok=1;
+
+done:
+    if(close(fd)!=0) ok=0;
+    return ok;
+}
 #endif
 #endif
