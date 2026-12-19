@@ -1,0 +1,47 @@
+# EasyASM language reference
+
+EasyASM is a deliberately small x86-64 assembly language. It is not intended to reproduce every NASM directive. Its grammar is designed to be easy to parse, predictable to embed, and stable for tools such as N++.
+
+## Source format
+
+A source file is UTF-8 text. Newlines separate statements. `;` and `#` start comments. Identifiers are case-sensitive in labels and case-insensitive for instruction mnemonics.
+
+The current implementation accepts the instruction-oriented syntax shown in the README and examples. The block syntax below is the proposed high-level surface for the next language version; do not assume every form is implemented by the current parser yet.
+
+```asm
+fn main
+    mov rax, 40
+    add rax, 2
+    ret
+end
+```
+
+## Design goals
+
+- One instruction per line; no mandatory punctuation between statements.
+- Familiar x86-64 register and memory notation.
+- Explicit widths when ambiguity exists: `byte [rax]`, `word [rax]`, `dword [rax]`, `qword [rax]`.
+- Labels and relative branches are resolved by the assembler.
+- No macros, implicit code execution, shell escapes, or build-system magic in source files.
+- Errors include a source line and a concise explanation.
+
+## Registers
+
+The first stable target is x86-64 long mode. The general-purpose 64-bit registers are `rax` through `r15`. 32-, 16-, and 8-bit aliases are planned as a separate compatibility milestone.
+
+## Memory operands
+
+The intended addressing grammar is `[base]`, `[base + displacement]`, `[base + index * scale]`, `[base + index * scale + displacement]`, and `[rel symbol]`. Scale is restricted by x86-64 to 1, 2, 4, or 8. RSP cannot be used as an index. R12 is valid as an index with the REX.X bit. RIP-relative addressing uses a signed rel32 displacement.
+
+## Instruction coverage policy
+
+The encoder will expose documented instruction families rather than claim arbitrary x86 support. Each accepted encoding must have a NASM byte-equivalence test and an execution test where safe. Unsupported instructions must produce an error, never silently emit guessed bytes.
+
+## Compatibility
+
+- `.asm`: EasyASM source.
+- `.npp`: N++ source; it is compiled by the N++ compiler, not by EasyASM.
+- ELF64: Linux x86-64 executable output.
+- JIT: in-process x86-64 code memory with W^X page permissions.
+
+See [N++ integration](NPP_INTEGRATION.md) for the interoperability boundary.
