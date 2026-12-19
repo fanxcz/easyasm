@@ -1,0 +1,99 @@
+name: EasyASM Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to package (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: easyasm-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential nasm binutils
+      - name: Build
+        run: make clean all
+      - name: Run tests
+        run: make test
+      - name: Run benchmark
+        run: make bench
+      - name: Verify generated executable
+        run: |
+          ./tasm examples/hello_world.asm /tmp/easyasm-hello
+          test -x /tmp/easyasm-hello
+          output="$(/tmp/easyasm-hello)"
+          printf '%s\n' "$output"
+          test "$output" = "Hello from tinyasm!"
+          readelf -h /tmp/easyasm-hello
+      - name: Package Linux x86-64 CLI and source
+        run: |
+          set -euo pipefail
+          mkdir -p dist/easyasm
+          install -m 0755 tasm dist/easyasm/tasm
+          cp README.md LICENSE Makefile tinyasm.h main.c dist/easyasm/
+          cp -R docs examples tests dist/easyasm/
+          tar -C dist -czf easyasm-linux-x86_64.tar.gz easyasm
+          git archive --format=tar.gz --prefix=easyasm-source/ HEAD > easyasm-source.tar.gz
+          sha256sum easyasm-linux-x86_64.tar.gz easyasm-source.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easyasm-release-linux-x86_64
+          path: |
+            easyasm-linux-x86_64.tar.gz
+            easyasm-source.tar.gz
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: verify-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: easyasm-release-linux-x86_64
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo "Invalid release tag: $tag" >&2
+            exit 1
+          fi
+          sha256sum --strict -c SHA256SUMS
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace published assets."
+            exit 1
+          fi
+          flags=()
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" easyasm-linux-x86_64.tar.gz easyasm-source.tar.gz SHA256SUMS \
+            --title "EasyASM $tag" \
+            --generate-notes "${flags[@]}"
