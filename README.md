@@ -55,7 +55,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - `.rodata`/section model and data relocation support beyond inline labels.
 - A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
 - Full parser validation for every malformed operand form and a comprehensive NASM-compatible test matrix.
-- Full ELF64 validation and a richer object/section model; current output is a minimal Linux executable writer.
+- Source-level section switching, exported source labels, undefined symbols and relocation records remain future work; the current relocatable writer exports only `_start` and `.text`.
 
 ## Security notes
 
