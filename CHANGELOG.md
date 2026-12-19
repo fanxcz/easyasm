@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - 2026-12-19
+## [0.1.0-dev.1] - 2026-12-19
 
 ### Added
 - C17 assembler library with static and shared builds.
