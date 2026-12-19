@@ -8,7 +8,7 @@ on:
       tag:
         description: "Release tag to create from the current main revision"
         required: true
-        default: "v0.1.0"
+        default: "v0.1.0-dev.1"
         type: string
 
 permissions:
@@ -30,11 +30,11 @@ jobs:
 
       - name: Verify the first release tag is still available
         env:
-          TAG: \${{ inputs.tag || 'v0.1.0' }}
+          TAG: \${{ inputs.tag || 'v0.1.0-dev.1' }}
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v0\.1\.0$ ]]; then
-            echo "This workflow only creates the first v0.1.0 release tag." >&2
+          if [[ ! "$TAG" =~ ^v0\.1\.0-dev\.1$ ]]; then
+            echo "This workflow only creates the first v0.1.0-dev.1 release tag." >&2
             exit 1
           fi
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
@@ -58,7 +58,7 @@ jobs:
 
       - name: Create immutable release tag on exact main head
         env:
-          TAG: \${{ inputs.tag || 'v0.1.0' }}
+          TAG: \${{ inputs.tag || 'v0.1.0-dev.1' }}
         run: |
           set -euo pipefail
           git fetch origin main
