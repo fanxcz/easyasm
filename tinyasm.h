@@ -490,7 +490,7 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     for(i=0;i<result->object->symbol_count;i++)if(!result->object->symbols[i].global)nlocal++;
     for(i=0;i<result->object->symbol_count;i++) {
         const tasm_object_symbol *sym=&result->object->symbols[i];
-        if(!memchr(sym->name,'\\0',sizeof sym->name)||sym->offset>result->size)return 0;
+        if(!memchr(sym->name,'\0',sizeof sym->name)||sym->offset>result->size)return 0;
         if(!sym->global) {
             size_t idx=nsym++,nameoff=tasm_string_add(strtab,&str_used,sym->name);
             if(nameoff==SIZE_MAX)return 0;
@@ -525,7 +525,7 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     }
     for(i=0;i<result->object->relocation_count;i++) {
         const tasm_object_relocation *rel=&result->object->relocations[i];
-        if(!memchr(rel->name,'\\0',sizeof rel->name)||rel->offset>result->size||result->size-rel->offset<4)return 0;
+        if(!memchr(rel->name,'\0',sizeof rel->name)||rel->offset>result->size||result->size-rel->offset<4)return 0;
         for(j=0;j<i;j++)if(!strcmp(result->object->relocations[j].name,rel->name))break;
         if(j<i)continue;
         {
