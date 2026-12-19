@@ -17,7 +17,7 @@ The comparison suite should include every implemented instruction and operand sh
 
 ## Benchmark interpretation
 
-The current benchmark repeatedly assembles one tiny source string and reports source MB/s. It measures parser-plus-encoder throughput for that one workload, not executable runtime performance, not generated-code speed, and not a comparison with NASM.
+The benchmark warms up, runs a four-program source corpus for five measured samples using a monotonic clock, and reports each sample plus the median source MiB/s. It measures parser-plus-encoder throughput, not executable runtime performance, not generated-code speed, and not a comparison with NASM.
 
 For meaningful results, record:
 - compiler and version;
