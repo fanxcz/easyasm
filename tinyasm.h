@@ -1,14 +1,18 @@
 #ifndef TINYASM_H
 #define TINYASM_H
+
+#define TASM_API_VERSION 1u
 #include <stddef.h>
 #include <stdint.h>
 typedef struct { uint8_t *data; size_t size,capacity; unsigned error_line; char error[192]; } tasm_result;
+unsigned tasm_api_version(void);
 int tasm_assemble(const char*,tasm_result*);
 void tasm_result_free(tasm_result*);
 void *tasm_jit_alloc(const tasm_result*);
 void tasm_jit_free(void*,size_t);
 int tasm_write_elf64(const char*,const tasm_result*);
 #ifdef TASM_IMPLEMENTATION
+unsigned tasm_api_version(void) { return TASM_API_VERSION; }
 #if !defined(__linux__) || !defined(__x86_64__)
 #error tinyasm requires Linux x86-64
 #endif
