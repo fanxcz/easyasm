@@ -64,7 +64,6 @@ static int line(ctx*c){
  if(h==TASM_HASH_MOV||h==TASM_HASH_ADD||h==TASM_HASH_SUB||h==TASM_HASH_XOR||h==TASM_HASH_AND||h==TASM_HASH_OR||h==TASM_HASH_CMP||h==TASM_HASH_IMUL){
   if(!ident(c,b,sizeof b))return 0;x=regid(b);if(x<0)return err(c,"expected GPR");if(!comma(c))return 0;ws(c);
   if((*c->p>='0'&&*c->p<='9')||*c->p=='-'){
-   static const int group[8]={-1,0,5,6,4,1,7,0};
    int extension=-1;
    if(!number(c,&v))return 0;
    if(h==TASM_HASH_MOV)return rex(c,1,0,0,x>>3)&&emit(c,(uint8_t)(0xb8+(x&7)))&&u64(c,(uint64_t)v);
