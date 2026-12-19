@@ -43,6 +43,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - 16 64-bit general-purpose register names.
 - Register-register `mov`, `add`, `sub`, `xor`, `and`, `or`, `cmp`, and two-operand `imul` encodings.
 - `mov r64, imm64`; immediate `add`, `sub`, `xor`, `and`, `or`, `cmp`, and `imul`; `push` / `pop`; `ret`; `syscall`; `nop`.
+- `div r64` for unsigned division, `movb byte [mem], al|cl|dl|bl`, and `movzx r64, byte [mem]` for zero-extending byte loads.
 - `jmp`, `call`, `je`, `jne`, `jg`, `jl`, `jge`, `jle` with rel32 fixups.
 - `db` byte/string data and `dq` integer data.
 - Labels, duplicate-label detection, unresolved-label diagnostics, and line numbers.
