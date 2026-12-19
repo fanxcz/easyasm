@@ -1,7 +1,7 @@
 #ifndef TINYASM_H
 #define TINYASM_H
 
-#define TASM_API_VERSION 1u
+#define TASM_API_VERSION 2u
 
 #if defined(_WIN32) && defined(TASM_BUILD_SHARED)
 #  define TASM_API __declspec(dllexport)
