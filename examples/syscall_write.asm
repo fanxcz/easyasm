@@ -2,7 +2,7 @@
 mov rax, 1
 mov rdi, 1
 lea rsi, [rel message]
-mov rdx, 22
+mov rdx, 20
 syscall
 mov rax, 60
 mov rdi, 0
