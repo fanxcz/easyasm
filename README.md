@@ -13,6 +13,8 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 - [ELF64 and JIT model](docs/ELF64.md)
 - [Testing and benchmarks](docs/TESTING.md)
 - [N++ integration contract](docs/NPP_INTEGRATION.md)
+- [C API reference](docs/API.md)
+- [Development roadmap](docs/ROADMAP.md)
 
 ## Build and run
 
