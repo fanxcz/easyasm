@@ -6,11 +6,12 @@
 int main(void) {
     static const unsigned char expected[] = {
         0x88, 0x16,       /* movb [rsi], dl */
-        0x49, 0xf7, 0xf2  /* div r10 */
+        0x49, 0xf7, 0xf2, /* div r10 */
+        0x48, 0x0f, 0xb6, 0x04, 0x16 /* movzx rax, byte [rsi + rdx] */
     };
     tasm_result result;
     memset(&result, 0, sizeof result);
-    if (!tasm_assemble("movb [rsi], dl\ndiv r10\n", &result)) {
+    if (!tasm_assemble("movb [rsi], dl\ndiv r10\nmovzx rax, byte [rsi + rdx]\n", &result)) {
         fprintf(stderr, "EasyASM encoding failed: %s\n", result.error);
         return 1;
     }
