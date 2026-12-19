@@ -1,8 +1,8 @@
 # EasyASM C API Reference
 
-## Header-only integration
+## C library integration
 
-EasyASM currently exposes a small C17 API from tinyasm.h. Define TASM_IMPLEMENTATION in exactly one translation unit to compile the implementation. Other translation units include the header without that define.
+EasyASM exposes a C17 API declared in `tinyasm.h` and implemented in `tinyasm_impl.c`. Consumers include the header without defining `TASM_IMPLEMENTATION` and link against either the static or shared library. The implementation macro is reserved for the library translation unit.
 
 The implementation currently requires Linux x86-64 because ELF writing and JIT allocation use Linux system interfaces. Build the CLI and both library forms with `make all`; the implementation translation unit is `tinyasm_impl.c`.
 
