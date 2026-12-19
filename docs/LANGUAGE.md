@@ -40,11 +40,11 @@ _start:
 
 ## Registers
 
-The first stable target is x86-64 long mode. The general-purpose 64-bit registers are `rax` through `r15`. 32-, 16-, and 8-bit aliases are planned as a separate compatibility milestone.
+The first stable target is x86-64 long mode. The general-purpose 64-bit registers are `rax` through `r15`. The byte-memory subset currently supports `al`, `cl`, `dl`, and `bl` as store sources; `movzx` loads a byte into a 64-bit GPR. General 8-/16-/32-bit register aliases remain planned.
 
 ## Memory operands
 
-The implemented 64-bit memory grammar is `[base]`, `[base + displacement]`, `[base + index]`, `[base + index * scale]`, `[base + index * scale + displacement]`, index-only `[index * scale + displacement]`, absolute `[disp32]`, and `[rel symbol]`. Scale is restricted by x86-64 to 1, 2, 4, or 8. RSP cannot be used as an index. R12 is valid as an index with the REX.X bit. RIP-relative addressing uses a signed rel32 displacement. Memory forms are currently supported by MOV loads/stores and LEA; other instruction families do not yet accept memory operands.
+The implemented 64-bit memory grammar is `[base]`, `[base + displacement]`, `[base + index]`, `[base + index * scale]`, `[base + index * scale + displacement]`, index-only `[index * scale + displacement]`, absolute `[disp32]`, and `[rel symbol]`. Scale is restricted by x86-64 to 1, 2, 4, or 8. RSP cannot be used as an index. R12 is valid as an index with the REX.X bit. RIP-relative addressing uses a signed rel32 displacement. Memory forms are currently supported by MOV loads/stores, MOVZX byte loads and LEA; other instruction families do not yet accept memory operands. `movb byte [mem], al|cl|dl|bl` stores one byte.
 
 ## Instruction coverage policy
 
