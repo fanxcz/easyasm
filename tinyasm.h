@@ -478,10 +478,10 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     Elf64_Rela relas[TASM_NFIX];
     char strtab[1+64*(TASM_NLABEL+TASM_NFIX+1)];
     size_t external_index[TASM_NFIX];
-    size_t nlocal=0,nexternal=0,nsym=0,nrela=0,str_used=1;
+    size_t nlocal=0,nsym=0,nrela=0,str_used=1;
     size_t text_off=sizeof eh,rela_off,sym_off,str_off,shstr_off,shoff,cursor;
     size_t i,j;int fd,ok=0;
-    if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||!result->object)return 0;
+    if(!path||!result||!result->data||result->size==0||result->size>TASM_MAX||!result->object||result->object->symbol_count>TASM_NLABEL||result->object->relocation_count>TASM_NFIX)return 0;
     memset(symbols,0,sizeof symbols);memset(relas,0,sizeof relas);strtab[0]=0;
     /* ELF symbol zero and the mandatory local .text section symbol. */
     nsym=2;
@@ -490,6 +490,7 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     for(i=0;i<result->object->symbol_count;i++)if(!result->object->symbols[i].global)nlocal++;
     for(i=0;i<result->object->symbol_count;i++) {
         const tasm_object_symbol *sym=&result->object->symbols[i];
+        if(!memchr(sym->name,'\\0',sizeof sym->name)||sym->offset>result->size)return 0;
         if(!sym->global) {
             size_t idx=nsym++,nameoff=tasm_string_add(strtab,&str_used,sym->name);
             if(nameoff==SIZE_MAX)return 0;
@@ -524,6 +525,7 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
     }
     for(i=0;i<result->object->relocation_count;i++) {
         const tasm_object_relocation *rel=&result->object->relocations[i];
+        if(!memchr(rel->name,'\\0',sizeof rel->name)||rel->offset>result->size||result->size-rel->offset<4)return 0;
         for(j=0;j<i;j++)if(!strcmp(result->object->relocations[j].name,rel->name))break;
         if(j<i)continue;
         {
@@ -533,7 +535,6 @@ int tasm_write_elf64_object(const char *path,const tasm_result *result) {
             symbols[idx].st_name=(Elf64_Word)nameoff;
             symbols[idx].st_info=ELF64_ST_INFO(STB_GLOBAL,STT_NOTYPE);
             symbols[idx].st_shndx=SHN_UNDEF;
-            nexternal++;
         }
     }
     for(i=0;i<result->object->relocation_count;i++) {
