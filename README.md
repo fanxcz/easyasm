@@ -1,6 +1,6 @@
 # EasyASM
 
-A small C17 assembler for Linux x86-64, designed as a readable systems-programming project. The implementation is a single-header library (`tinyasm.h`) plus a command-line driver (`main.c`).
+A small C17 assembler for Linux x86-64, designed as a readable systems-programming project. The public API is declared in `tinyasm.h`, implemented in `tinyasm_impl.c`, and exposed through static/shared libraries; `main.c` provides the command-line driver.
 
 > **Status: early development / not yet v0.2-complete.** The current code is a working foundation, not a production-ready NASM replacement. See the feature matrix below before relying on it.
 
