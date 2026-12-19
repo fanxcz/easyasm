@@ -93,7 +93,7 @@ int main(int argc,char **argv) {
 
     source=readsrc(input_path);
     if(!source) { perror(input_path); return 1; }
-    ok=tasm_assemble(source,&result);
+    ok=object_output?tasm_assemble_object(source,&result):tasm_assemble(source,&result);
     free(source);
     if(!ok) {
         fprintf(stderr,"%u: %s\n",result.error_line,result.error);
