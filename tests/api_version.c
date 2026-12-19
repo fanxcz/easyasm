@@ -32,6 +32,32 @@ int main(void) {
     }
 
     tasm_result_free(&result);
-    puts("EasyASM C API version and assembly verified");
+
+    {
+        const char object_source[] =
+            ".global entry\n"
+            ".extern external_fn\n"
+            "entry:\n"
+            "    call external_fn\n";
+        tasm_result object_result = {0};
+        if (!tasm_assemble_object(object_source, &object_result)) {
+            fprintf(stderr, "API object assembly failed on line %u: %s\n",
+                    object_result.error_line, object_result.error);
+            tasm_result_free(&object_result);
+            return 1;
+        }
+        if (!object_result.object ||
+            object_result.object->symbol_count != 1 ||
+            object_result.object->relocation_count != 1 ||
+            strcmp(object_result.object->symbols[0].name, "entry") != 0 ||
+            strcmp(object_result.object->relocations[0].name, "external_fn") != 0) {
+            fprintf(stderr, "API v3 object metadata mismatch\n");
+            tasm_result_free(&object_result);
+            return 1;
+        }
+        tasm_result_free(&object_result);
+    }
+
+    puts("EasyASM C API v3, assembly and object metadata verified");
     return 0;
 }
