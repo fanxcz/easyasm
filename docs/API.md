@@ -83,7 +83,7 @@ int main(void) {
 Build on Linux x86-64:
 
 ```sh
-cc -D_GNU_SOURCE -std=c17 -O2 -Wall -Wextra -I. api_demo.c -o api_demo
+cc -std=c17 -O2 -Wall -Wextra -I. api_demo.c -o api_demo
 ./api_demo
 ```
 
