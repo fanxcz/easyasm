@@ -6,6 +6,10 @@ EasyASM currently exposes a small C17 API from tinyasm.h. Define TASM_IMPLEMENTA
 
 The implementation currently requires Linux x86-64 because ELF writing and JIT allocation use Linux system interfaces. The command-line program is built separately from main.c.
 
+## API versioning
+
+`TASM_API_VERSION` is the compile-time API version macro. `tasm_api_version()` returns the version implemented by the linked library. Consumers should compare the runtime value with the version they were built against before relying on optional API extensions. Version 1 identifies the current initial C interface; it does not promise ABI stability beyond the documented version policy.
+
 ## Types
 
 ### tasm_result
@@ -21,6 +25,12 @@ The implementation currently requires Linux x86-64 because ELF writing and JIT a
 Do not modify data, size, or capacity directly. Treat the structure as an owning result object.
 
 ## Functions
+
+### tasm_api_version
+
+Signature: `unsigned tasm_api_version(void)`
+
+Returns the public C API version (`TASM_API_VERSION`).
 
 ### tasm_assemble
 
