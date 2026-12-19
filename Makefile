@@ -36,6 +36,8 @@ test: tasm libtinyasm.a libtinyasm.so
 	./jit-test
 	$(CC) $(CFLAGS) -I. -o invalid-operands-test tests/invalid_operands.c
 	./invalid-operands-test
+	$(CC) $(CFLAGS) -I. -o div-byte-memory-test tests/div_byte_memory.c libtinyasm.a
+	./div-byte-memory-test
 	sh tests/examples_smoke.sh
 	sh tests/verify.sh
 	sh tests/elf_validation.sh
@@ -48,4 +50,4 @@ format:
 	$(CLANG_FORMAT) -i main.c tinyasm.h tinyasm_impl.c
 
 clean:
-	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test api-version-shared-test jit-test invalid-operands-test *.o *.elf
+	rm -f tasm libtinyasm.a libtinyasm.so fnv1a-test api-version-test api-version-shared-test jit-test invalid-operands-test div-byte-memory-test *.o *.elf
