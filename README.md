@@ -28,6 +28,8 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - `db` byte/string data and `dq` integer data.
 - Labels, duplicate-label detection, unresolved-label diagnostics, and line numbers.
 - RIP-relative `lea r64, [rel label]`.
+- Precomputed FNV-1a mnemonic constants with a separate mathematical verification test.
+- W^X JIT allocation: map writable, copy bytes, then switch to read/execute; never map pages RWX.
 - Basic Linux ELF64 executable writer and RWX `mmap` JIT allocation helper.
 
 ## Not implemented yet (v0.2 requirements)
@@ -35,7 +37,9 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 - General memory operands: `mov r64, [base + disp]`, `mov [base + disp], r64`, ModR/M + SIB, disp8/disp32, and REX.X index handling.
 - Immediate forms for ALU instructions and `cmp r64, imm32`.
 - `.rodata`/section model and data relocation support beyond inline labels.
-- Compile-time FNV-1a constants with generated mathematical verification. Current code computes hashes at runtime and uses register-name string comparisons.
+- General memory operands: base/index/scale/displacement with complete ModR/M + SIB support.
+- Immediate forms for ALU instructions and `cmp r64, imm32`.
+- A complete multi-pass parser with a stable AST and structured diagnostics; the current parser is still a compact single-pass implementation.
 - Full parser validation for all malformed operand forms, robust numeric grammar, and a comprehensive NASM-compatible test matrix.
 - W^X JIT mode (the current helper intentionally maps RWX to match the initial requested interface; production use should prefer write-then-execute protection).
 
