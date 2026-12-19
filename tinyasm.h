@@ -2,15 +2,25 @@
 #define TINYASM_H
 
 #define TASM_API_VERSION 1u
+
+#if defined(_WIN32) && defined(TASM_BUILD_SHARED)
+#  define TASM_API __declspec(dllexport)
+#elif defined(_WIN32) && defined(TASM_USE_SHARED)
+#  define TASM_API __declspec(dllimport)
+#elif defined(__GNUC__) && __GNUC__ >= 4
+#  define TASM_API __attribute__((visibility("default")))
+#else
+#  define TASM_API
+#endif
 #include <stddef.h>
 #include <stdint.h>
 typedef struct { uint8_t *data; size_t size,capacity; unsigned error_line; char error[192]; } tasm_result;
-unsigned tasm_api_version(void);
-int tasm_assemble(const char*,tasm_result*);
-void tasm_result_free(tasm_result*);
-void *tasm_jit_alloc(const tasm_result*);
-void tasm_jit_free(void*,size_t);
-int tasm_write_elf64(const char*,const tasm_result*);
+TASM_API unsigned tasm_api_version(void);
+TASM_API int tasm_assemble(const char*,tasm_result*);
+TASM_API void tasm_result_free(tasm_result*);
+TASM_API void *tasm_jit_alloc(const tasm_result*);
+TASM_API void tasm_jit_free(void*,size_t);
+TASM_API int tasm_write_elf64(const char*,const tasm_result*);
 #ifdef TASM_IMPLEMENTATION
 unsigned tasm_api_version(void) { return TASM_API_VERSION; }
 #if !defined(__linux__) || !defined(__x86_64__)
