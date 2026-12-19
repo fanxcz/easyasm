@@ -1,6 +1,6 @@
 # x86-64 Encoding Notes
 
-This document describes the encoder's intended model and the subset currently exposed by EasyASM. It is not a replacement for the Intel or AMD architecture manuals.
+This document describes the encoder's supported 64-bit register and memory forms. It is not a replacement for the Intel or AMD architecture manuals. It is not a replacement for the Intel or AMD architecture manuals.
 
 ## Instruction layout
 
@@ -34,7 +34,7 @@ The SIB byte is divided into `scale:2`, `index:3`, and `base:3`.
 | 10 | 4 |
 | 11 | 8 |
 
-Special cases must be handled explicitly:
+The current encoder supports ModR/M + SIB for MOV loads/stores and LEA effective addresses. Special cases handled by the memory encoder include:
 - An r/m low field of 100b in a memory form introduces SIB.
 - RSP cannot be represented as an index with REX.X=0; R12 is valid with REX.X=1.
 - RBP/R13 with no displacement require an encoded zero displacement.
@@ -62,7 +62,7 @@ Every encoder form should have:
 3. a boundary test for displacement and immediate ranges;
 4. an execution test only when the generated program is safe and deterministic.
 
-The test matrix must include extended registers, RSP/R12 base handling, RBP/R13 zero displacement, all four SIB scales, absent index, absent base, negative disp8, positive disp8, and disp32 boundaries.
+The NASM comparison suite covers base+disp, extended base registers, base+index*scale+disp, index-only, no-base disp32, RBP/R13 zero displacement, RSP base, R12 index, RIP-relative MOV/LEA, and stores. The invalid-operand test covers RSP as index, invalid scales, excess registers, out-of-range displacements, unknown registers, and malformed RIP-relative forms. All four scale values and signed displacement boundaries should continue to be expanded in the test matrix.
 
 ## Authoritative references
 
