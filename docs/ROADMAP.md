@@ -51,3 +51,28 @@ This roadmap separates working behavior from planned work. A milestone is comple
 - Replacing the N++ Native backend before parity exists.
 - Advertising Windows/macOS JIT support while the implementation is Linux-only.
 - Publishing speedup claims without reproducible measurements.
+
+ 
+## Approved multi-target product direction
+
+The approved architecture is recorded in [ARCHITECTURE.md](ARCHITECTURE.md):
+- CPU roadmap: x86-64 and ARM64/AArch64.
+- Syntax: hybrid Intel default plus explicit AT&T mode; NASM compatibility is tested feature-by-feature, not assumed.
+- Product UI: native desktop IDE and browser IDE.
+- Implementation: C17 assembler core and stable C ABI; C++20 desktop/tooling layer; N++ integrations and examples.
+- N++ integration: optional backend adapter; the existing N++ native emitter remains the default until ABI, relocation, PE and ELF parity passes.
+
+### Release sequence and acceptance gates
+
+| Release | Scope | Exit criteria |
+|---|---|---|
+| 0.1.x | Linux x86-64 baseline | Exact-tag CI, ELF smoke test, checksums, published limitations |
+| 0.2 | x86-64 parser/encoder hardening | Complete supported-form NASM matrix, negative tests, sanitizers and fuzzing |
+| 0.3 | Sections, symbols and relocations | ELF inspection, relocatable object and linker tests |
+| 0.4 | Versioned SDK and tooling | ABI compatibility, library packaging, disassembly interface, reproducible benchmarks |
+| 0.5 | N++ x86-64 adapter | Opt-in pinned API, System V ABI and differential execution tests |
+| 0.6 | ARM64 | AArch64 encoder, ELF relocations and native/QEMU execution |
+| 0.7 | Native and web IDE | Shared language service, diagnostics, completion and safe browser build model |
+| 1.0 | Stable platform | Supported targets pass end-to-end CI and reproducible release checks |
+
+Do not mark a release or target complete from documentation alone. Each feature needs code, focused tests and CI evidence.
