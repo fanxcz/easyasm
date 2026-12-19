@@ -24,3 +24,28 @@ printf 'Hello from tinyasm!\n' >"$tmp/expected.txt"
 cmp "$tmp/expected.txt" "$tmp/output.txt"
 
 echo "ELF64 ET_REL sections, _start symbol, linker and execution verified"
+
+cat >"$tmp/external.asm" <<'ASM'
+.global _start
+.extern finish
+_start:
+    call finish
+ASM
+cat >"$tmp/finish.s" <<'ASM'
+.global finish
+.type finish, @function
+finish:
+    mov $60, %rax
+    xor %rdi, %rdi
+    syscall
+ASM
+as --64 -o "$tmp/finish.o" "$tmp/finish.s"
+./tasm --object "$tmp/external.asm" "$tmp/external.o"
+readelf -rW "$tmp/external.o" >"$tmp/relocations.txt"
+readelf -sW "$tmp/external.o" >"$tmp/external-symbols.txt"
+grep -Eq 'R_X86_64_PC32[[:space:]]+finish' "$tmp/relocations.txt"
+grep -Eq '[[:space:]]GLOBAL[[:space:]]+DEFAULT[[:space:]]+UND[[:space:]]+finish "$tmp/external-symbols.txt"
+ld -o "$tmp/external" "$tmp/external.o" "$tmp/finish.o"
+"$tmp/external"
+
+echo "ELF64 external symbol and PC-relative relocation verified"
