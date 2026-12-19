@@ -14,6 +14,8 @@ test: tasm
 	./fnv1a-test
 	$(CC) $(CFLAGS) -I. -o jit-test tests/jit.c
 	./jit-test
+	$(CC) $(CFLAGS) -I. -o invalid-operands-test tests/invalid_operands.c
+	./invalid-operands-test
 	sh tests/examples_smoke.sh
 	sh tests/verify.sh
 
@@ -24,4 +26,4 @@ format:
 	$(CLANG_FORMAT) -i main.c tinyasm.h
 
 clean:
-	rm -f tasm fnv1a-test jit-test *.o *.elf
+	rm -f tasm fnv1a-test jit-test invalid-operands-test *.o *.elf
