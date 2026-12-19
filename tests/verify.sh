@@ -21,8 +21,10 @@ cat >"$tmp/dump.c" <<'C'
 #include <stdlib.h>
 int main(int c,char**v){FILE*f;long n;char*s;tasm_result r;if(c!=2)return 2;f=fopen(v[1],"rb");if(!f)return 2;fseek(f,0,2);n=ftell(f);rewind(f);s=malloc((size_t)n+1);fread(s,1,(size_t)n,f);s[n]=0;fclose(f);if(!tasm_assemble(s,&r)){fprintf(stderr,"%u: %s\n",r.error_line,r.error);return 1;}fwrite(r.data,1,r.size,stdout);tasm_result_free(&r);free(s);return 0;}
 C
-gcc -O2 -Wall -Wextra -std=c17 -I. "$tmp/dump.c" -o "$tmp/dump"
+gcc -D_GNU_SOURCE -O2 -Wall -Wextra -std=c17 -I. "$tmp/dump.c" -o "$tmp/dump"
 "$tmp/dump" "$tmp/t.asm" >"$tmp/a.bin"
-nasm -f bin "$tmp/t.asm" -o "$tmp/b.bin"
+printf "bits 64\n" >"$tmp/nasm.asm"
+cat "$tmp/t.asm" >>"$tmp/nasm.asm"
+nasm -f bin "$tmp/nasm.asm" -o "$tmp/b.bin"
 cmp "$tmp/a.bin" "$tmp/b.bin"
 echo "byte verification passed"
