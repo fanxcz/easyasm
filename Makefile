@@ -10,6 +10,8 @@ tasm: main.c tinyasm.h
 	$(CC) $(CFLAGS) -o $@ main.c
 
 test: tasm
+	$(CC) $(CFLAGS) -o fnv1a-test tests/fnv1a.c
+	./fnv1a-test
 	sh tests/verify.sh
 
 bench: tasm
@@ -19,4 +21,4 @@ format:
 	$(CLANG_FORMAT) -i main.c tinyasm.h
 
 clean:
-	rm -f tasm *.o *.elf
+	rm -f tasm fnv1a-test *.o *.elf
