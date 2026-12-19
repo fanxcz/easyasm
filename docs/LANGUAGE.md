@@ -25,6 +25,19 @@ end
 - No macros, implicit code execution, shell escapes, or build-system magic in source files.
 - Errors include a source line and a concise explanation.
 
+## Object declarations
+
+Object-mode source accepts `.global name` (or `.globl name`) to export a label and `.extern name` to declare an external symbol. An external symbol must be declared before or after its use. Local labels are resolved directly by the assembler; declared external references are emitted as `R_X86_64_PC32` relocations in `.rela.text` when using `tasm_assemble_object` / `tasm --object`. A declared global must have a matching label definition. The current relocatable object model has one `.text` section; `.data` and section switching are not implemented yet.
+
+Example:
+
+```asm
+.global _start
+.extern exit_now
+_start:
+    call exit_now
+```
+
 ## Registers
 
 The first stable target is x86-64 long mode. The general-purpose 64-bit registers are `rax` through `r15`. 32-, 16-, and 8-bit aliases are planned as a separate compatibility milestone.
