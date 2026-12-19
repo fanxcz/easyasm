@@ -6,6 +6,8 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 
 ## Documentation and examples
 
+[Changelog](CHANGELOG.md) · [Releases](https://github.com/fanxcz/easyasm/releases)
+
 - [Approved architecture and target roadmap](docs/ARCHITECTURE.md)
 
 - [Examples catalog](examples/README.md)
