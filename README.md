@@ -24,7 +24,7 @@ A small C17 assembler for Linux x86-64, designed as a readable systems-programmi
 Requirements: Linux x86-64 or WSL2, GCC or Clang, GNU Make. NASM is needed only for the independent byte-comparison test.
 
 ```sh
-make
+make all
 ./tasm examples/hello_world.asm hello
 ./hello
 make test
@@ -35,6 +35,7 @@ The assembler itself does not invoke NASM, `ld`, or libc to create the output ex
 
 ## Implemented today
 
+- Static (`libtinyasm.a`) and shared (`libtinyasm.so`) C17 libraries built from `tinyasm_impl.c`.
 - C17 library API: `tasm_api_version`, `tasm_assemble`, `tasm_result_free`, `tasm_jit_alloc`, `tasm_jit_free`, `tasm_write_elf64`.
 - 16 64-bit general-purpose register names.
 - Register-register `mov`, `add`, `sub`, `xor`, `and`, `or`, `cmp`, and two-operand `imul` encodings.
