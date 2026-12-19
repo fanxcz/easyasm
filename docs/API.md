@@ -4,7 +4,7 @@
 
 EasyASM currently exposes a small C17 API from tinyasm.h. Define TASM_IMPLEMENTATION in exactly one translation unit to compile the implementation. Other translation units include the header without that define.
 
-The implementation currently requires Linux x86-64 because ELF writing and JIT allocation use Linux system interfaces. The command-line program is built separately from main.c.
+The implementation currently requires Linux x86-64 because ELF writing and JIT allocation use Linux system interfaces. Build the CLI and both library forms with `make all`; the implementation translation unit is `tinyasm_impl.c`.
 
 ## API versioning
 
@@ -66,6 +66,22 @@ Unmaps the page-rounded range for a pointer returned by tasm_jit_alloc. Pass the
 Signature: int tasm_write_elf64(const char *path, const tasm_result *result)
 
 Writes a minimal Linux x86-64 executable. This is not a general-purpose linker or relocatable object writer. The current ELF writer has a deliberately small fixed layout and is not yet a comprehensive ELF validator.
+
+## Library build
+
+`make all` produces `libtinyasm.a` and `libtinyasm.so` in addition to the CLI. Consumers include `tinyasm.h` without defining `TASM_IMPLEMENTATION` and link against one library form. Do not compile `tinyasm_impl.c` into the consumer at the same time as linking the library.
+
+Example static link:
+
+```sh
+cc -std=c17 -O2 -I. api_demo.c -L. -ltinyasm -o api_demo
+```
+
+Example shared link:
+
+```sh
+cc -std=c17 -O2 -I. api_demo.c -L. -ltinyasm -Wl,-rpath,'$ORIGIN' -o api_demo
+```
 
 ## Example
 
