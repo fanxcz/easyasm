@@ -30,7 +30,7 @@ test: tasm libtinyasm.a libtinyasm.so
 	./fnv1a-test
 	$(CC) $(CFLAGS) -I. -o api-version-test tests/api_version.c libtinyasm.a
 	./api-version-test
-	$(CC) $(CFLAGS) -DTASM_USE_SHARED -I. -o api-version-shared-test tests/api_version.c -L. -ltinyasm -Wl,-rpath,'$ORIGIN'
+	$(CC) $(CFLAGS) -DTASM_USE_SHARED -I. -o api-version-shared-test tests/api_version.c -L. -ltinyasm -Wl,-rpath,'$$ORIGIN'
 	./api-version-shared-test
 	$(CC) $(CFLAGS) -I. -o jit-test tests/jit.c
 	./jit-test
