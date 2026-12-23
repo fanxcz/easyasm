@@ -9,6 +9,14 @@ typedef uint64_t (*jit_function)(void);
 _Static_assert(sizeof(jit_function) == sizeof(void *),
                "x86-64 Linux function and data pointers must have equal size");
 
+/* Generated machine code has no Clang function-type metadata. */
+#if defined(__clang__)
+__attribute__((no_sanitize("function")))
+#endif
+static uint64_t invoke_jit(jit_function function) {
+    return function();
+}
+
 int main(void) {
     const char source[] = "mov rax, 42\nret\n";
     tasm_result result;
@@ -26,7 +34,7 @@ int main(void) {
         return 1;
     }
     memcpy(&function, &memory, sizeof function);
-    value = function();
+    value = invoke_jit(function);
     tasm_jit_free(memory, result.size);
     tasm_result_free(&result);
     if (value != 42) {
