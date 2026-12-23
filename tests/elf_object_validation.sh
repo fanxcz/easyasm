@@ -44,7 +44,12 @@ as --64 -o "$tmp/finish.o" "$tmp/finish.s"
 readelf -rW "$tmp/external.o" >"$tmp/relocations.txt"
 readelf -sW "$tmp/external.o" >"$tmp/external-symbols.txt"
 grep -Eq 'R_X86_64_(PC32|PLT32).*finish' "$tmp/relocations.txt"
-grep -Eq '[[:space:]]GLOBAL[[:space:]]+DEFAULT[[:space:]]+UND[[:space:]]+finish "$tmp/external-symbols.txt"
+grep -Eq '[[:space:]]GLOBAL[[:space:]]+DEFAULT[[:space:]]+UND[[:space:]]+finish
+ld -o "$tmp/external" "$tmp/external.o" "$tmp/finish.o"
+"$tmp/external"
+
+echo "ELF64 external symbol and PC-relative relocation verified"
+ "$tmp/external-symbols.txt"
 ld -o "$tmp/external" "$tmp/external.o" "$tmp/finish.o"
 "$tmp/external"
 
